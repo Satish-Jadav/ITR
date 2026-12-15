@@ -149,7 +149,11 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
 
     @SuppressLint("SetJavaScriptEnabled")
     fun configureIsolatedWebView(webView: WebView, onProgress: ((Int) -> Unit)? = null) {
-        WebView.setWebContentsDebuggingEnabled(true)
+        // This WebView holds the user's signed-in Income Tax portal session, so allow
+        // chrome://inspect only on debug builds, never on a release install.
+        val isDebuggableBuild =
+            (webView.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        WebView.setWebContentsDebuggingEnabled(isDebuggableBuild)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -194,7 +198,10 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
             }
         }
         webView.setDownloadListener { url, _, _, mimeType, _ ->
-            if (url.endsWith(".json", ignoreCase = true) || mimeType.contains("json", ignoreCase = true)) {
+            val downloadUri = runCatching { android.net.Uri.parse(url) }.getOrNull()
+            val isPortalDownload = downloadUri?.scheme.equals("https", ignoreCase = true) &&
+                ALLOWED_HOSTS.contains(downloadUri?.host?.lowercase())
+            if (isPortalDownload && (url.endsWith(".json", ignoreCase = true) || mimeType.contains("json", ignoreCase = true))) {
                 scope.launch(Dispatchers.IO) {
                     try {
                         val connection = java.net.URL(url).openConnection()
