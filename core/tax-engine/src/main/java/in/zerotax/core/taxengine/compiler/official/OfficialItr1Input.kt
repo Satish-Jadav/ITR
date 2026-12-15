@@ -148,7 +148,7 @@ data class TdsOnSalaryEntry(val employerTan: String, val employerName: String, v
 data class TdsOtherEntry(
     val deductorTan: String,
     val deductorName: String,
-    /** Section code as the schema spells it, for example "94A" for 194A interest. */
+    /** Section code as the schema spells it, for example "94A" for 194A interest or "94J-B" for 194J(b) fees. */
     val sectionCode: String,
     val amountPaid: Long,
     val tdsDeducted: Long,

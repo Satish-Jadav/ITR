@@ -63,6 +63,15 @@ object OfficialItr1Compiler {
     )
 
     fun compile(input: OfficialItr1Input): OfficialReturnResult {
+        val core = buildCore(input, businessIncome = 0L, higherForm = "ITR-2")
+        val json = core.form?.let { JSONObject().put("ITR", JSONObject().put("ITR1", it)).toString(2) }
+        return core.result.copy(json = json)
+    }
+
+    /** The return built in ITR-1's layout. ITR-4 reuses it and adds Schedule BP. */
+    internal class CoreBuild(val result: OfficialReturnResult, val form: JSONObject?)
+
+    internal fun buildCore(input: OfficialItr1Input, businessIncome: Long, higherForm: String): CoreBuild {
         val missing = mutableListOf<String>()
         val notEligible = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -95,15 +104,15 @@ object OfficialItr1Compiler {
             (if (input.familyPension > 0) listOf(OtherSourceItem("FAP", input.familyPension)) else emptyList())
         val incomeOthSrc = max(0L, otherItems.sumOf { it.amount } - familyPensionDeduction)
 
-        val grossTotalIncome = incomeFromSalary + incomeFromHp + incomeOthSrc
+        val grossTotalIncome = incomeFromSalary + incomeFromHp + incomeOthSrc + businessIncome
         val ltcg = input.ltcg112A?.gain ?: 0L
-        if (ltcg > LTCG_112A_ITR1_LIMIT) notEligible += "Long-term gains under 112A are above ₹1.25 lakh, so ITR-2 is needed."
+        if (ltcg > LTCG_112A_ITR1_LIMIT) notEligible += "Long-term gains under 112A are above ₹1.25 lakh, so $higherForm is needed."
 
         // Chapter VI-A
         val via = computeChapterVia(input, oldRegime, age, grossTotalIncome, warnings)
 
         val totalIncome = roundTo10(max(0L, grossTotalIncome - via.total) + ltcg)
-        if (totalIncome > MAX_ITR1_TOTAL_INCOME) notEligible += "Total income is above ₹50 lakh, so ITR-2 is needed."
+        if (totalIncome > MAX_ITR1_TOTAL_INCOME) notEligible += "Total income is above ₹50 lakh, so $higherForm is needed."
 
         // Tax: the 112A gain within ₹1.25 lakh is exempt, so slab tax runs on the rest.
         val slabIncome = max(0L, totalIncome - ltcg)
@@ -141,7 +150,7 @@ object OfficialItr1Compiler {
             slabTax, rebate, cess, netTaxLiability, lateFee, totalTaxAndInterest, taxesPaid, balancePayable, refundDue
         )
         if (missing.isNotEmpty() || notEligible.isNotEmpty()) {
-            return OfficialReturnResult(null, missing, notEligible, warnings, figures)
+            return CoreBuild(OfficialReturnResult(null, missing, notEligible, warnings, figures), null)
         }
 
         val itr1 = JSONObject()
@@ -282,8 +291,7 @@ object OfficialItr1Compiler {
             .put("Capacity", if (input.verification.capacitySelf) "S" else "R")
             .put("Place", input.verification.place))
 
-        val json = JSONObject().put("ITR", JSONObject().put("ITR1", itr1)).toString(2)
-        return OfficialReturnResult(json, missing, notEligible, warnings, figures)
+        return CoreBuild(OfficialReturnResult(null, missing, notEligible, warnings, figures), itr1)
     }
 
     private fun checkRequired(input: OfficialItr1Input, missing: MutableList<String>) {
