@@ -32,6 +32,8 @@ data class TaxpayerFinancialInput(
     val basicPlusDaForNps: Long = 0L,
     val isCentralOrStateGovtEmployee: Boolean = false,
     val donations80G: List<Section80GDonationInput> = emptyList(),
+    /** Interest paid on a higher-education loan, section 80E. Old regime only, no upper limit. */
+    val section80EEducationLoanInterest: Long = 0L,
     val presumptiveGrossReceipts44ADA: Long = 0L,
     val presumptiveDeclaredProfitRatePercent: Double = 50.0,
     val netTaxableStcg111ARupees: Long = 0L,
@@ -72,6 +74,7 @@ object DeterministicIndianTaxEngine {
         section80CCD1BSelfNps           = max(0L, input.section80CCD1BSelfNps),
         section80CCD2EmployerNps        = max(0L, input.section80CCD2EmployerNps),
         basicPlusDaForNps               = max(0L, input.basicPlusDaForNps),
+        section80EEducationLoanInterest = max(0L, input.section80EEducationLoanInterest),
         presumptiveGrossReceipts44ADA   = max(0L, input.presumptiveGrossReceipts44ADA),
         netTaxableStcg111ARupees        = max(0L, input.netTaxableStcg111ARupees),
         netTaxableLtcg112ARupees        = max(0L, input.netTaxableLtcg112ARupees)
@@ -198,7 +201,8 @@ object DeterministicIndianTaxEngine {
         } else {
             min(input.savingsBankInterest + input.fixedDepositInterest, 50_000L)
         }
-        val priorChapterVIA = sec80C + sec80DSelf + sec80DParents + sec80CCD1B + sec80CCD2 + sec80TTAorTTB
+        val sec80E = input.section80EEducationLoanInterest
+        val priorChapterVIA = sec80C + sec80DSelf + sec80DParents + sec80CCD1B + sec80CCD2 + sec80TTAorTTB + sec80E
         val adjustedGtiFor80G = max(0L, normalGti - priorChapterVIA)
         val sec80G = computeSection80GDeduction(input.donations80G, adjustedGtiFor80G)
         val totalChapterVIA = priorChapterVIA + sec80G

@@ -15,6 +15,7 @@ import `in`.zerotax.app.ui.components.IndianCurrencyFormatter
 import `in`.zerotax.feature.aiextractor.OfflineWhatIfTaxSimulator
 import `in`.zerotax.feature.aiextractor.ChatMessage
 import `in`.zerotax.feature.aiextractor.ChatSender
+import `in`.zerotax.feature.aiextractor.ChatStep
 import `in`.zerotax.feature.aiextractor.ConversationalTaxFilingBot
 import `in`.zerotax.feature.aiextractor.OptimizedTaxCopilotChatbotEngine
 import `in`.zerotax.core.model.CopilotActionCardData
@@ -75,6 +76,12 @@ data class ZeroTaxUiState(
     val section80CCD1BNps: Long = 0L,
     val homeLoanInterestSec24b: Long = 0L,
     val savingsInterestRupees: Long = 0L,
+    /** Fixed and recurring deposit interest. Kept apart from savings interest, since 80TTA covers savings only. */
+    val fixedDepositInterestRupees: Long = 0L,
+    /** Section 80D premium for parents (₹25,000, or ₹50,000 when a parent is 60 or older). */
+    val section80DParents: Long = 0L,
+    /** Section 80E education loan interest (old regime only). */
+    val section80EEducationLoan: Long = 0L,
     val bankAccount: BankAccountDetails = BankAccountDetails(
         bankName = "",
         accountNumber = "",
@@ -353,8 +360,12 @@ class ZeroTaxViewModel : ViewModel() {
                 val updated = state.ingestionStreams.map {
                     if (it.id == "traces_26as") it.copy(
                         status = IngestionStreamStatus.SUCCESS,
-                        details = "TDS u/s 192/194: ₹${discoveredTds} | Records: ${bundle.form26AsTdsRecords.size}",
-                        badgeText = "Matched"
+                        details = if (bundle.form26AsTdsRecords.isEmpty()) {
+                            "No 26AS TDS records received yet"
+                        } else {
+                            "TDS u/s 192/194: ₹${discoveredTds} | Records: ${bundle.form26AsTdsRecords.size}"
+                        },
+                        badgeText = if (bundle.form26AsTdsRecords.isEmpty()) "No data" else "Imported"
                     ) else if (it.id == "compliance_ais") it.copy(status = IngestionStreamStatus.IN_PROGRESS)
                     else it
                 }
@@ -365,27 +376,38 @@ class ZeroTaxViewModel : ViewModel() {
             }
 
             // Stream 3: Compliance AIS / TIS Data Hub
+            // Savings interest and deposit interest are kept apart: 80TTA covers savings interest only.
             val allInterestRecords = HardenedEphemeralPortalBridge.deduplicateTransactions(
                 (bundle.aisTisRecords + bundle.form26AsTdsRecords).filter {
                     it.category == AisCategory.SAVINGS_INTEREST || it.category == AisCategory.TIME_DEPOSIT_INTEREST
                 }
             )
-            val interestVal = if (allInterestRecords.isNotEmpty()) {
-                allInterestRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
+            val savingsRecords = allInterestRecords.filter { it.category == AisCategory.SAVINGS_INTEREST }
+            val depositRecords = allInterestRecords.filter { it.category == AisCategory.TIME_DEPOSIT_INTEREST }
+            val interestVal = if (savingsRecords.isNotEmpty()) {
+                savingsRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
             } else _uiState.value.savingsInterestRupees
+            val depositInterestVal = if (depositRecords.isNotEmpty()) {
+                depositRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
+            } else _uiState.value.fixedDepositInterestRupees
 
             _uiState.update { state ->
                 val updated = state.ingestionStreams.map {
                     if (it.id == "compliance_ais") it.copy(
                         status = IngestionStreamStatus.SUCCESS,
-                        details = "Savings Interest: ₹${interestVal} | AIS Records: ${bundle.aisTisRecords.size}",
-                        badgeText = "AIS Clean"
+                        details = if (bundle.aisTisRecords.isEmpty()) {
+                            "No AIS records received yet"
+                        } else {
+                            "Savings interest: ₹${interestVal} | Deposit interest: ₹${depositInterestVal} | AIS records: ${bundle.aisTisRecords.size}"
+                        },
+                        badgeText = if (bundle.aisTisRecords.isEmpty()) "No data" else "Imported"
                     ) else if (it.id == "stream_4_dynamic") it.copy(status = IngestionStreamStatus.IN_PROGRESS)
                     else it
                 }
                 state.copy(
                     ingestionStreams = updated,
-                    savingsInterestRupees = interestVal
+                    savingsInterestRupees = interestVal,
+                    fixedDepositInterestRupees = depositInterestVal
                 )
             }
 
@@ -1528,6 +1550,9 @@ class ZeroTaxViewModel : ViewModel() {
                     put("section80CCD1BNps", current.section80CCD1BNps)
                     put("homeLoanInterestSec24b", current.homeLoanInterestSec24b)
                     put("savingsInterestRupees", current.savingsInterestRupees)
+                    put("fixedDepositInterestRupees", current.fixedDepositInterestRupees)
+                    put("section80DParents", current.section80DParents)
+                    put("section80EEducationLoan", current.section80EEducationLoan)
                     put("bankName", current.bankAccount.bankName)
                     put("accountNumber", current.bankAccount.accountNumber)
                     put("ifscCode", current.bankAccount.ifscCode)
@@ -1625,15 +1650,17 @@ class ZeroTaxViewModel : ViewModel() {
                 val deduped = `in`.zerotax.feature.portalbridge.HardenedEphemeralPortalBridge.deduplicateTransactions(localTxns)
                 val salarySum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SALARY }.sumOf { it.grossAmount }
                 val tdsSum = deduped.sumOf { it.tdsWithheld }
-                val interestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SAVINGS_INTEREST || it.category == `in`.zerotax.core.model.AisCategory.TIME_DEPOSIT_INTEREST }.sumOf { it.grossAmount }
+                val interestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SAVINGS_INTEREST }.sumOf { it.grossAmount }
+                val depositInterestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.TIME_DEPOSIT_INTEREST }.sumOf { it.grossAmount }
                 val firstSal = deduped.firstOrNull { it.category == `in`.zerotax.core.model.AisCategory.SALARY }
 
-                if (salarySum > 0L || tdsSum > 0L || interestSum > 0L) {
+                if (salarySum > 0L || tdsSum > 0L || interestSum > 0L || depositInterestSum > 0L) {
                     _uiState.update { current ->
                         current.copy(
                             grossSalaryRupees = if (salarySum > 0L) salarySum else current.grossSalaryRupees,
                             tdsDeposited26As = if (tdsSum > 0L) tdsSum else current.tdsDeposited26As,
                             savingsInterestRupees = if (interestSum > 0L) interestSum else current.savingsInterestRupees,
+                            fixedDepositInterestRupees = if (depositInterestSum > 0L) depositInterestSum else current.fixedDepositInterestRupees,
                             employerName = if (!firstSal?.reportingEntity.isNullOrBlank()) firstSal!!.reportingEntity else current.employerName,
                             employerTan = if (!firstSal?.accountOrFolioNumber.isNullOrBlank()) firstSal!!.accountOrFolioNumber else current.employerTan
                         )
@@ -1727,6 +1754,9 @@ class ZeroTaxViewModel : ViewModel() {
                             section80CCD1BNps = json.optLong("section80CCD1BNps", it.section80CCD1BNps),
                             homeLoanInterestSec24b = json.optLong("homeLoanInterestSec24b", it.homeLoanInterestSec24b),
                             savingsInterestRupees = json.optLong("savingsInterestRupees", it.savingsInterestRupees),
+                            fixedDepositInterestRupees = json.optLong("fixedDepositInterestRupees", it.fixedDepositInterestRupees),
+                            section80DParents = json.optLong("section80DParents", it.section80DParents),
+                            section80EEducationLoan = json.optLong("section80EEducationLoan", it.section80EEducationLoan),
                             bankAccount = BankAccountDetails(
                                 bankName = json.optString("bankName", it.bankAccount.bankName),
                                 accountNumber = json.optString("accountNumber", it.bankAccount.accountNumber),
@@ -1762,6 +1792,9 @@ class ZeroTaxViewModel : ViewModel() {
             section80CCD1BSelfNps = current.section80CCD1BNps,
             selfOccupiedHomeLoanInterestSec24b = current.homeLoanInterestSec24b,
             savingsBankInterest = current.savingsInterestRupees,
+            fixedDepositInterest = current.fixedDepositInterestRupees,
+            section80DParentsSenior = current.section80DParents,
+            section80EEducationLoanInterest = current.section80EEducationLoan,
             presumptiveGrossReceipts44ADA = current.presumptiveGross44ADA,
             assessmentYearProfile = AssessmentYearProfile.AY_2026_27
         )
@@ -1842,7 +1875,10 @@ class ZeroTaxViewModel : ViewModel() {
             nps80ccd1b = state.section80CCD1BNps,
             savingsInterest = state.savingsInterestRupees,
             taxpayerName = state.taxpayerFullName.ifBlank { state.pan },
-            pan = state.pan
+            pan = state.pan,
+            tdsCredit = state.tdsDeposited26As + state.totalTaxPaidViaChallan,
+            citizenCategory = state.citizenCategory,
+            sec80dParents = state.section80DParents
         )
         if (_chatMessages.value.size <= 1) {
             _chatMessages.value = bot.getInitialGreeting()
@@ -1872,43 +1908,89 @@ class ZeroTaxViewModel : ViewModel() {
                     professionalTaxSec16iii = state.professionalTaxSec16,
                     selfOccupiedHomeLoanInterestSec24b = state.homeLoanInterestSec24b,
                     savingsBankInterest = state.savingsInterestRupees,
+                    fixedDepositInterest = state.fixedDepositInterestRupees,
                     section80CInvestments = state.section80CInvestments,
                     section80DSelfAndFamily = state.section80DSelf,
+                    section80DParentsSenior = state.section80DParents,
                     section80CCD1BSelfNps = state.section80CCD1BNps,
+                    section80EEducationLoanInterest = state.section80EEducationLoan,
                     presumptiveGrossReceipts44ADA = state.presumptiveGross44ADA,
                     assessmentYearProfile = AssessmentYearProfile.AY_2026_27
                 )
 
-                val deltaIntent = chatbotEngine.parseUserChatQueryOptimized(clean)
-                val toolCall = chatbotEngine.intentToToolCall(deltaIntent, baseInput)
-                val actionCard = chatbotEngine.executeToolCall(toolCall, baseInput)
+                // While the guided filing chat is waiting for an answer ("₹1,50,000", "No NPS"), the
+                // message is that answer, not a what-if question, so the what-if card is left out.
+                val inGuidedStep = bot.currentStep != ChatStep.WELCOME && bot.currentStep != ChatStep.COMPLETED_AWAITING_REVIEW
+                val looksLikeQuestion = clean.contains('?') ||
+                    Regex("""(?i)^(what|which|how|why|can|could|should|is|are|explain|what if|if i)\b""").containsMatchIn(clean)
+                val actionCard = if (inGuidedStep && !looksLikeQuestion) null else {
+                    val deltaIntent = chatbotEngine.parseUserChatQueryOptimized(clean)
+                    val hasDeltas = deltaIntent.add80CRupees > 0L || deltaIntent.add80CCD1BNpsRupees > 0L ||
+                        deltaIntent.add80CCD2EmployerNpsRupees > 0L || deltaIntent.add80DSelfRupees > 0L ||
+                        deltaIntent.add80DParentsRupees > 0L || deltaIntent.monthlyRentRupees > 0L ||
+                        deltaIntent.addHomeLoanInterestRupees > 0L
+                    val useful = (deltaIntent.intentCode == "SIM_WHAT_IF" && hasDeltas) ||
+                        deltaIntent.intentCode == "EXPLAIN_REGIME" || deltaIntent.intentCode == "NOTICE_HELP"
+                    if (useful) {
+                        chatbotEngine.executeToolCall(chatbotEngine.intentToToolCall(deltaIntent, baseInput), baseInput)
+                    } else null
+                }
 
                 val botReplies = bot.processUserMessage(clean)
-                val primaryReply = botReplies.firstOrNull()
+                applyChatAnswersToReturn()
 
-                val enrichedReply = ChatMessage(
-                    sender = ChatSender.BOT,
-                    text = primaryReply?.text ?: "I evaluated your inquiry against the statutory tax engine.",
-                    actionCard = actionCard,
-                    citations = when (actionCard) {
-                        is CopilotActionCardData.WhatIfResult -> actionCard.result.statutoryCitations
-                        is CopilotActionCardData.RegimeComparison -> listOf(if (actionCard.recommendedRegime == TaxRegime.NEW_REGIME_115BAC) "Sec 115BAC(1A)" else "Sec 115BAC(6)")
-                        is CopilotActionCardData.CtcOptimization -> listOf("Sec 80CCD(2)", "Rule 3(7)(ix)", "Sec 10(14)")
-                        is CopilotActionCardData.NoticeDefense -> listOf("Sec 143(1)(a)", "Sec 154")
-                        else -> emptyList()
-                    },
-                    quickReplies = primaryReply?.quickReplies ?: listOf("Simulate ₹50k NPS", "Compare Regimes", "Apply to My Return")
-                )
-
-                _chatMessages.update { it + enrichedReply }
+                if (botReplies.isEmpty() && actionCard == null) {
+                    _chatMessages.update { it + ChatMessage(sender = ChatSender.BOT, text = "I couldn't match that to a tax question. You can ask about regimes, deductions, HRA, home loans or notices.") }
+                } else {
+                    val replies = botReplies.ifEmpty { listOf(ChatMessage(sender = ChatSender.BOT, text = "Here's what that change does to your tax.")) }
+                    val withCard = replies.mapIndexed { index, reply ->
+                        if (index != replies.lastIndex || actionCard == null) reply else reply.copy(
+                            actionCard = actionCard,
+                            citations = when (actionCard) {
+                                is CopilotActionCardData.WhatIfResult -> actionCard.result.statutoryCitations
+                                is CopilotActionCardData.RegimeComparison -> listOf(if (actionCard.recommendedRegime == TaxRegime.NEW_REGIME_115BAC) "Sec 115BAC(1A)" else "Sec 115BAC(6)")
+                                is CopilotActionCardData.CtcOptimization -> listOf("Sec 80CCD(2)", "Rule 3(7)(ix)", "Sec 10(14)")
+                                is CopilotActionCardData.NoticeDefense -> listOf("Sec 143(1)(a)", "Sec 154")
+                                else -> emptyList()
+                            }
+                        )
+                    }
+                    _chatMessages.update { it + withCard }
+                }
             } catch (e: Exception) {
                 _chatMessages.update { it + ChatMessage(
                     sender = ChatSender.BOT,
-                    text = "Statutory computation completed with default parameters."
+                    text = "I couldn't work that out just now. Please try again, or check the figures on the Filing tab."
                 )}
             } finally {
                 _isBotThinking.value = false
             }
+        }
+    }
+
+    /**
+     * Copies what the user told the filing chat into the return, so the review screen, the
+     * return file and the chat all show the same figures. Only fields the user gave are touched.
+     */
+    private fun applyChatAnswersToReturn() {
+        val said = bot.userStatedValues()
+        val before = _uiState.value
+        _uiState.update { s ->
+            s.copy(
+                grossSalaryRupees = said.grossSalary ?: s.grossSalaryRupees,
+                exemptAllowancesSec10 = said.hraExemption ?: s.exemptAllowancesSec10,
+                homeLoanInterestSec24b = said.homeLoanInterest24b ?: s.homeLoanInterestSec24b,
+                section80CInvestments = said.sec80c ?: s.section80CInvestments,
+                section80DSelf = said.sec80dSelf ?: s.section80DSelf,
+                section80DParents = said.sec80dParents ?: s.section80DParents,
+                section80CCD1BNps = said.nps80ccd1b ?: s.section80CCD1BNps,
+                section80EEducationLoan = said.educationLoan80e ?: s.section80EEducationLoan,
+                savingsInterestRupees = said.savingsInterest ?: s.savingsInterestRupees
+            )
+        }
+        if (_uiState.value != before) {
+            _uiState.update { it.copy(isVaultSyncedToCloud = false) }
+            recompute()
         }
     }
 

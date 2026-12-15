@@ -59,4 +59,28 @@ class Ay2026RegimeRulesTest {
         assertEquals(51_500L, r.marginalRelief87A)
         assertEquals(10_400L, r.totalTaxLiabilityRounded288B) // 10,000 + 4% cess
     }
+
+    @Test
+    fun `education loan interest 80E has no cap in the old regime and is ignored in the new one`() {
+        val input = TaxpayerFinancialInput(
+            grossSalary = 10_50_000L,
+            section80EEducationLoanInterest = 1_00_000L,
+            assessmentYearProfile = ay
+        )
+        val old = DeterministicIndianTaxEngine.computeOldRegime(input)
+        assertEquals(1_00_000L, old.totalChapterVIADeductions)
+        assertEquals(9_00_000L, old.netTaxableNormalIncomeRounded288A)
+
+        val new = DeterministicIndianTaxEngine.computeNewRegime(input)
+        assertEquals(0L, new.totalChapterVIADeductions)
+        assertEquals(9_75_000L, new.netTaxableNormalIncomeRounded288A)
+    }
+
+    @Test
+    fun `negative 80E input is treated as zero`() {
+        val old = DeterministicIndianTaxEngine.computeOldRegime(
+            TaxpayerFinancialInput(grossSalary = 10_50_000L, section80EEducationLoanInterest = -5_000L, assessmentYearProfile = ay)
+        )
+        assertEquals(10_00_000L, old.netTaxableNormalIncomeRounded288A)
+    }
 }
