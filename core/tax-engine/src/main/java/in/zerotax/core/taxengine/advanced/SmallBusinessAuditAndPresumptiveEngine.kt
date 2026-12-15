@@ -33,7 +33,7 @@ object SmallBusinessAuditAndPresumptiveEngine {
     const val SEC_44AD_ENHANCED_DIGITAL_LIMIT = 3_00_00_000L // ₹3 Crores (<= 5% cash)
     const val SEC_44ADA_STANDARD_LIMIT = 50_00_000L // ₹50 Lakhs
     const val SEC_44ADA_ENHANCED_DIGITAL_LIMIT = 75_00_000L // ₹75 Lakhs (<= 5% cash)
-    const val BASIC_EXEMPTION_LIMIT_AY2026_27 = 3_00_000L // ₹3 Lakhs under Sec 115BAC
+    const val BASIC_EXEMPTION_LIMIT_AY2026_27 = 4_00_000L // ₹4 Lakhs under Sec 115BAC (Finance Act 2025)
 
     enum class BusinessType {
         ELIGIBLE_BUSINESS_44AD, // Traders, Retailers, Wholesalers, Manufacturers, Contractors
@@ -55,7 +55,11 @@ object SmallBusinessAuditAndPresumptiveEngine {
         val msmeOverdueUnpaid43Bh: Long = 0L,
         val cashExpensesOver10k40A3: Long = 0L,
         val expensesWithoutTds40aIa: Long = 0L,
-        val unpaidStatutoryDues43B: Long = 0L
+        val unpaidStatutoryDues43B: Long = 0L,
+        // Section 44AB(d)/(e) compare the person's TOTAL income (not only business profit)
+        // with the maximum amount not chargeable to tax for their regime and age.
+        val otherIncomeRupees: Long = 0L,
+        val maxAmountNotChargeableRupees: Long = BASIC_EXEMPTION_LIMIT_AY2026_27
     ) {
         val cashReceiptPercentage: Double
             get() = if (totalTurnoverRupees > 0L) (cashTurnoverRupees.toDouble() / totalTurnoverRupees.toDouble()) * 100.0 else 0.0
@@ -117,6 +121,9 @@ object SmallBusinessAuditAndPresumptiveEngine {
         )
 
         val adjustedNetProfit = input.declaredNetProfitRupees + totalAddbacks
+        val totalIncomeExceedsExemption =
+            adjustedNetProfit + input.otherIncomeRupees > input.maxAmountNotChargeableRupees
+        val exemptionLabel = "₹${"%,d".format(input.maxAmountNotChargeableRupees)}"
 
         // Section 271B penalty: 0.5% of turnover up to ₹1,50,000
         val penalty271B = min(150000L, (input.totalTurnoverRupees * 0.005).roundToLong())
@@ -129,7 +136,9 @@ object SmallBusinessAuditAndPresumptiveEngine {
             val min50PctProfit = (input.totalTurnoverRupees * 0.50).roundToLong()
 
             return if (input.totalTurnoverRupees <= max44AdaLimit) {
-                if (adjustedNetProfit >= min50PctProfit) {
+                // The 50% test is on the profit the person declares; 3CD add-backs don't
+                // apply under 44ADA, where expenses are deemed allowed (44ADA(2)).
+                if (input.declaredNetProfitRupees >= min50PctProfit) {
                     SmallBusinessAuditReport(
                         verdict = AuditVerdict.EXEMPT_PRESUMPTIVE_44ADA,
                         isTaxAuditMandatory = false,
@@ -143,11 +152,11 @@ object SmallBusinessAuditAndPresumptiveEngine {
                         disallowances = disallowances,
                         caHandoverDossierMarkdown = generateCaDossier(input, disallowances, false, "ITR-4 u/s 44ADA")
                     )
-                } else if (adjustedNetProfit > BASIC_EXEMPTION_LIMIT_AY2026_27) {
+                } else if (totalIncomeExceedsExemption) {
                     SmallBusinessAuditReport(
                         verdict = AuditVerdict.MANDATORY_TAX_AUDIT_44AB,
                         isTaxAuditMandatory = true,
-                        statutoryAuditReason = "Section 44AB(d) triggered: Declared professional profit (${(adjustedNetProfit.toDouble() / input.totalTurnoverRupees * 100).toInt()}%) is below the mandatory 50% statutory benchmark, and total income exceeds basic exemption ₹3,00,000.",
+                        statutoryAuditReason = "Section 44AB(d) triggered: Declared professional profit (${(adjustedNetProfit.toDouble() / input.totalTurnoverRupees * 100).toInt()}%) is below the mandatory 50% statutory benchmark, and total income exceeds basic exemption $exemptionLabel.",
                         applicableItrForm = "ITR-3 + Form 3CB-3CD",
                         statutoryAuditDueDate = "September 30",
                         itrDueDateWithAudit = "October 31",
@@ -161,7 +170,7 @@ object SmallBusinessAuditAndPresumptiveEngine {
                     SmallBusinessAuditReport(
                         verdict = AuditVerdict.EXEMPT_BELOW_TURNOVER_THRESHOLD,
                         isTaxAuditMandatory = false,
-                        statutoryAuditReason = "Profit is below 50%, but total income does not exceed basic exemption limit (₹3,00,000). Tax audit not triggered.",
+                        statutoryAuditReason = "Profit is below 50%, but total income does not exceed basic exemption limit ($exemptionLabel). Tax audit not triggered.",
                         applicableItrForm = "ITR-3",
                         statutoryAuditDueDate = "N/A",
                         itrDueDateWithAudit = "July 31",
@@ -201,7 +210,7 @@ object SmallBusinessAuditAndPresumptiveEngine {
             val minRequired44AdProfit = minDigitalProfit + minCashProfit
 
             // Check Section 44AD(4) 5-year lock-in penalty
-            if (input.optedOut44ADInPast5Years && adjustedNetProfit > BASIC_EXEMPTION_LIMIT_AY2026_27) {
+            if (input.optedOut44ADInPast5Years && totalIncomeExceedsExemption) {
                 return SmallBusinessAuditReport(
                     verdict = AuditVerdict.MANDATORY_TAX_AUDIT_44AB,
                     isTaxAuditMandatory = true,
@@ -217,8 +226,11 @@ object SmallBusinessAuditAndPresumptiveEngine {
                 )
             }
 
-            if (input.totalTurnoverRupees <= max44AdLimit) {
-                if (adjustedNetProfit >= minRequired44AdProfit) {
+            // A person inside the 44AD(4) lock-in can't use 44AD at all, so only the
+            // regular 44AB(a) test below applies to them.
+            if (!input.optedOut44ADInPast5Years && input.totalTurnoverRupees <= max44AdLimit) {
+                // The 6%/8% test is on declared profit; 3CD add-backs don't apply under 44AD(2).
+                if (input.declaredNetProfitRupees >= minRequired44AdProfit) {
                     return SmallBusinessAuditReport(
                         verdict = AuditVerdict.EXEMPT_PRESUMPTIVE_44AD,
                         isTaxAuditMandatory = false,
@@ -232,11 +244,11 @@ object SmallBusinessAuditAndPresumptiveEngine {
                         disallowances = disallowances,
                         caHandoverDossierMarkdown = generateCaDossier(input, disallowances, false, "ITR-4 u/s 44AD")
                     )
-                } else if (adjustedNetProfit > BASIC_EXEMPTION_LIMIT_AY2026_27) {
+                } else if (totalIncomeExceedsExemption) {
                     return SmallBusinessAuditReport(
                         verdict = AuditVerdict.MANDATORY_TAX_AUDIT_44AB,
                         isTaxAuditMandatory = true,
-                        statutoryAuditReason = "Section 44AB(e) Triggered: Small business declaring profit below 6%/8% deemed rate with total income above basic exemption ₹3,00,000. Statutory tax audit mandatory.",
+                        statutoryAuditReason = "Section 44AB(e) Triggered: Small business declaring profit below 6%/8% deemed rate with total income above basic exemption $exemptionLabel. Statutory tax audit mandatory.",
                         applicableItrForm = "ITR-3 + Form 3CB-3CD",
                         statutoryAuditDueDate = "September 30",
                         itrDueDateWithAudit = "October 31",
