@@ -104,7 +104,9 @@ class ItdDirectFilingClient {
         try {
             // Verify schema validity of compiled JSON
             val payloadJson = JSONObject(cbdtJsonPayload)
-            if (!payloadJson.has("ITR1") && !payloadJson.has("ITR2") && !payloadJson.has("ITR4")) {
+            // The official CBDT shape wraps the form as {"ITR": {"ITR1": ...}}; the older preview has no wrapper.
+            val formHolder = payloadJson.optJSONObject("ITR") ?: payloadJson
+            if (!formHolder.has("ITR1") && !formHolder.has("ITR2") && !formHolder.has("ITR4")) {
                 val err = "Malformed CBDT JSON: Missing root ITR element (ITR1/ITR2/ITR4)"
                 ZeroTaxLogger.w(TAG, "submitItrDirectly error: $err")
                 return@withContext Result.failure(IllegalArgumentException(err))

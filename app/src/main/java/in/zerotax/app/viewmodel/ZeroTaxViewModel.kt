@@ -30,6 +30,11 @@ import `in`.zerotax.core.security.network.ZeroTaxHardenedApiClient
 import `in`.zerotax.core.taxengine.calculator.DeterministicIndianTaxEngine
 import `in`.zerotax.core.taxengine.calculator.RegimeComputationResult
 import `in`.zerotax.core.taxengine.calculator.TaxpayerFinancialInput
+import `in`.zerotax.core.taxengine.compiler.official.ChallanEntry
+import `in`.zerotax.core.taxengine.compiler.official.OfficialReturnPrefill
+import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
+import `in`.zerotax.core.taxengine.compiler.official.ReturnProfile
+import `in`.zerotax.core.taxengine.compiler.official.SoftwareIdentity
 import `in`.zerotax.core.taxengine.reconciliation.DeterministicReconciler
 import `in`.zerotax.core.taxengine.routing.DeterministicItrFormRouter
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +64,23 @@ data class AuditEntryUiModel(
     val warningTextHashSha256: String,
     val timestampFormatted: String
 )
+
+/**
+ * Details the official ITR schema needs that the rest of the app doesn't collect. Each one is
+ * asked for only when the return can't be built without it.
+ */
+enum class ReturnDetailField(val label: String, val hint: String) {
+    DATE_OF_BIRTH("Date of birth", "YYYY-MM-DD"),
+    FATHER_NAME("Father's name", "As on your PAN card"),
+    FLAT_OR_DOOR("Flat or door number", "Flat 4, Building name"),
+    LOCALITY("Locality or area", "Kothrud"),
+    CITY("City or district", "Pune"),
+    STATE_CODE("State code", "Two digits, for example 19 for Maharashtra"),
+    PIN_CODE("PIN code", "6 digits"),
+    VERIFICATION_PLACE("Place of verification", "City where you sign"),
+    PROFESSION_NAME("Profession", "For 44ADA, for example Software consultant"),
+    PROFESSION_CODE("44ADA profession code", "5 digits from the ITR-4 code list, for example 14001")
+}
 
 data class ZeroTaxUiState(
     val currentTap: OnboardingTap? = OnboardingTap.Tap1IdentityConsent,
@@ -94,6 +116,8 @@ data class ZeroTaxUiState(
     val taxpayerMobile: String = "",
     val taxpayerEmail: String = "",
     val taxpayerAddress: String = "",
+    /** Extra details for the official return file, keyed by [ReturnDetailField]. */
+    val returnDetails: Map<ReturnDetailField, String> = emptyMap(),
     val isIfscLoading: Boolean = false,
     val ifscErrorMessage: String? = null,
     val presumptiveGross44ADA: Long = 0L,
@@ -1120,6 +1144,71 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
+    fun updateReturnDetail(field: ReturnDetailField, value: String) {
+        _uiState.update { it.copy(returnDetails = it.returnDetails + (field to value.trim())) }
+        scheduleCloudSync()
+    }
+
+    /**
+     * Builds the official CBDT return (ITR-1 or ITR-4) from what the app knows. When something is
+     * missing, the result says exactly what to ask for and holds no file.
+     */
+    fun prepareOfficialReturn(today: String = java.time.LocalDate.now().toString()): PrefilledReturn {
+        val s = _uiState.value
+        val d = s.returnDetails
+        fun detail(f: ReturnDetailField) = d[f].orEmpty()
+        val oldRegime = s.selectedRegime == TaxRegime.OLD_REGIME
+        val profile = ReturnProfile(
+            software = SoftwareIdentity(
+                softwareId = ItdSoftwareRegistration.SOFTWARE_ID,
+                softwareVersion = ItdSoftwareRegistration.SOFTWARE_VERSION,
+                intermediaryCity = ItdSoftwareRegistration.INTERMEDIARY_CITY,
+                jsonCreationDate = today
+            ),
+            pan = s.pan,
+            fullName = s.taxpayerFullName,
+            dateOfBirth = detail(ReturnDetailField.DATE_OF_BIRTH),
+            fatherName = detail(ReturnDetailField.FATHER_NAME),
+            mobile = s.taxpayerMobile,
+            email = s.taxpayerEmail,
+            flatOrDoorNo = detail(ReturnDetailField.FLAT_OR_DOOR),
+            localityOrArea = detail(ReturnDetailField.LOCALITY),
+            city = detail(ReturnDetailField.CITY),
+            stateCode = detail(ReturnDetailField.STATE_CODE),
+            pinCode = detail(ReturnDetailField.PIN_CODE),
+            verificationPlace = detail(ReturnDetailField.VERIFICATION_PLACE),
+            optOutOfNewRegime = oldRegime,
+            employerName = s.employerName,
+            employerTan = s.employerTan,
+            grossSalary = s.grossSalaryRupees,
+            tdsOnSalary = s.tdsDeposited26As,
+            hraExemption = s.exemptAllowancesSec10,
+            professionalTax = s.professionalTaxSec16,
+            homeLoanInterest = s.homeLoanInterestSec24b,
+            savingsInterest = s.savingsInterestRupees,
+            depositInterest = s.fixedDepositInterestRupees,
+            section80CTotal = s.section80CInvestments,
+            healthInsuranceSelfTotal = s.section80DSelf,
+            healthInsuranceParentsTotal = s.section80DParents,
+            nps80CCD1B = s.section80CCD1BNps,
+            educationLoanInterestTotal = s.section80EEducationLoan,
+            professionalReceipts44ADA = if (s.hasPresumptive44ADA) s.presumptiveGross44ADA else 0L,
+            professionName = detail(ReturnDetailField.PROFESSION_NAME),
+            professionCode = detail(ReturnDetailField.PROFESSION_CODE),
+            selfAssessmentTaxPaidTotal = s.totalTaxPaidViaChallan,
+            selfAssessmentChallans = s.challanPayments.mapIndexedNotNull { _, c ->
+                c.challanSerialNumber5Digits.toIntOrNull()?.let { serial ->
+                    ChallanEntry(c.bsrCode7Digits, c.dateOfDepositIso, serial, c.taxAmountPaidRupees)
+                }
+            },
+            bankIfsc = s.bankAccount.ifscCode,
+            bankName = s.bankAccount.bankName,
+            bankAccountNo = s.bankAccount.accountNumber,
+            hasForeignAssets = s.foreignAssetsDeclared
+        )
+        return OfficialReturnPrefill.build(profile)
+    }
+
     fun updateTaxpayerProfile(fullName: String, mobile: String, email: String, address: String) {
         _uiState.update {
             it.copy(
@@ -1562,6 +1651,9 @@ class ZeroTaxViewModel : ViewModel() {
                     put("taxpayerMobile", current.taxpayerMobile)
                     put("taxpayerEmail", current.taxpayerEmail)
                     put("taxpayerAddress", current.taxpayerAddress)
+                    put("returnDetails", JSONObject().apply {
+                        current.returnDetails.forEach { (field, value) -> put(field.name, value) }
+                    })
                     put("citizenCategory", current.citizenCategory.name)
                     put("filingTierMode", current.filingTierMode.name)
                     put("netTaxableNewRegime", current.newRegimeResult.netTaxableNormalIncomeRounded288A)
@@ -1769,6 +1861,11 @@ class ZeroTaxViewModel : ViewModel() {
                             taxpayerMobile = json.optString("taxpayerMobile", it.taxpayerMobile),
                             taxpayerEmail = json.optString("taxpayerEmail", it.taxpayerEmail),
                             taxpayerAddress = json.optString("taxpayerAddress", it.taxpayerAddress),
+                            returnDetails = json.optJSONObject("returnDetails")?.let { saved ->
+                                ReturnDetailField.values().mapNotNull { field ->
+                                    saved.optString(field.name, "").takeIf { v -> v.isNotBlank() }?.let { v -> field to v }
+                                }.toMap()
+                            } ?: it.returnDetails,
                             cloudVaultVersion = vaultVersion,
                             isVaultSyncedToCloud = true,
                             lastCloudSyncTimestamp = System.currentTimeMillis()

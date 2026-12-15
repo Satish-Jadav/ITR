@@ -52,6 +52,8 @@ import `in`.zerotax.core.model.TaxRegime
 import `in`.zerotax.core.model.TaxpayerDeclaration
 import `in`.zerotax.core.taxengine.calculator.RegimeComputationResult
 import `in`.zerotax.core.taxengine.compiler.CbdtItr1JsonCompiler
+import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
+import `in`.zerotax.app.viewmodel.ReturnDetailField
 import `in`.zerotax.feature.aiextractor.CopilotExplanation
 import `in`.zerotax.feature.aiextractor.OnDeviceTaxCopilot
 import `in`.zerotax.feature.aiextractor.SupportedVernacularLocale
@@ -77,6 +79,10 @@ fun PortalAssistantScreen(
     taxLiability: Long,
     tdsClaimed: Long,
     bankAccount: BankAccountDetails? = null,
+    /** Builds the official CBDT return from the app's data; null keeps the older preview file. */
+    prepareOfficialReturn: (() -> PrefilledReturn)? = null,
+    returnDetails: Map<ReturnDetailField, String> = emptyMap(),
+    onReturnDetailChange: (ReturnDetailField, String) -> Unit = { _, _ -> },
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -107,13 +113,14 @@ fun PortalAssistantScreen(
     // Form & Bank selection states
     var selectedBank by remember(bankAccount) {
         mutableStateOf(
-            bankAccount?.takeIf { it.bankName.isNotBlank() } ?: BankAccountDetails(
-                bankName = "Primary Pre-Validated Bank",
-                accountNumber = "Pre-Validated CBDT ECS",
-                ifscCode = "SBIN0000691",
+            // No stand-in account: a return must carry the taxpayer's own refund account.
+            bankAccount ?: BankAccountDetails(
+                bankName = "",
+                accountNumber = "",
+                ifscCode = "",
                 accountType = "SAVINGS",
                 isRefundAccount = true,
-                isPreValidated = true
+                isPreValidated = false
             )
         )
     }
@@ -133,6 +140,8 @@ fun PortalAssistantScreen(
 
     // The prepared ITR JSON is saved to a file the user picks, for upload on the ITD portal.
     var preparedReturnJson by remember { mutableStateOf<String?>(null) }
+    // What the official return still needs, shown as prompts on the prepare step.
+    var returnGaps by remember { mutableStateOf<List<String>>(emptyList()) }
     val returnSaverLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
@@ -356,11 +365,24 @@ fun PortalAssistantScreen(
                         activeDriverType = activeDriverType,
                         isSubmitting = isSubmitting,
                         stepText = submissionStepText,
+                        gaps = returnGaps,
+                        returnDetails = returnDetails,
+                        onReturnDetailChange = onReturnDetailChange,
                         onStartSubmission = {
                             scope.launch {
                                 isSubmitting = true
-                                submissionStepText = "Building your ITR-1 JSON for AY 2026-27..."
+                                submissionStepText = "Building your return for AY 2026-27..."
                                 delay(400)
+                                val official = prepareOfficialReturn?.invoke()
+                                if (official != null && !official.isReady) {
+                                    returnGaps = official.toAsk
+                                    isSubmitting = false
+                                    submissionStepText = "Your ${official.form.label} needs the details below before it can be saved."
+                                    return@launch
+                                }
+                                returnGaps = emptyList()
+                                val officialJson = official?.result?.json
+                                val returnFileName = official?.fileName ?: "ITR1_AY2026-27_$assesseePan.json"
                                 val realInput = TaxpayerFinancialInput(
                                     citizenCategory = CitizenCategory.REGULAR_BELOW_60,
                                     grossSalary = grossSalary,
@@ -375,7 +397,7 @@ fun PortalAssistantScreen(
                                     aggregateTdsAllowed = tdsClaimed,
                                     totalDiscrepancyAmount = 0L
                                 )
-                                val cbdtJson = CbdtItr1JsonCompiler.compileItr1Json(
+                                val cbdtJson = officialJson ?: CbdtItr1JsonCompiler.compileItr1Json(
                                     pan = assesseePan,
                                     assessmentYear = "2026-27",
                                     salarySummary = realSalarySummary,
@@ -399,7 +421,7 @@ fun PortalAssistantScreen(
                                         // Not filed: let the user save the JSON to upload on the portal.
                                         preparedReturnJson = cbdtJson
                                         submissionStepText = result?.message ?: "Your ITR JSON is ready. It has not been filed."
-                                        returnSaverLauncher.launch("ITR1_AY2026-27_$assesseePan.json")
+                                        returnSaverLauncher.launch(returnFileName)
                                     }
                                 } else {
                                     submissionStepText = "Submission error: " + (subRes.exceptionOrNull()?.message ?: "Network error")
@@ -641,7 +663,7 @@ private fun ReviewAndConsentStage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Verified Return Schedules (AY 2026-27)",
+                            text = "Your Return Figures (AY 2026-27, New Regime)",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                         )
                         StatutoryBadge(text = "ITR-1 Sahaj", tone = BadgeTone.STATUTORY)
@@ -649,9 +671,8 @@ private fun ReviewAndConsentStage(
                     Spacer(Modifier.height(8.dp))
                     EnterpriseLedgerRow(label = "Permanent Account Number", statutoryRef = pan, amount = 0L)
                     EnterpriseLedgerRow(label = "Gross Salary u/s 17(1)", amount = grossSalary)
-                    EnterpriseLedgerRow(label = "Standard Deduction u/s 16(ia)", amount = 75_000L, isDeduction = true)
+                    EnterpriseLedgerRow(label = "Standard Deduction u/s 16(ia)", amount = minOf(grossSalary, 75_000L), isDeduction = true)
                     EnterpriseLedgerRow(label = "Total Income u/s 288A", amount = netTaxableSalary)
-                    EnterpriseLedgerRow(label = "Section 87A Full Rebate", amount = 60_000L, isDeduction = true)
                     EnterpriseLedgerRow(label = "Total Tax Liability u/s 288B", amount = taxLiability, isHighlighted = true)
                     EnterpriseLedgerRow(label = "Prepaid Taxes (TDS Matched in 26AS)", amount = tdsClaimed)
                     EnterpriseLedgerRow(label = "Net Refund Due into Bank", amount = netRefund, isHighlighted = true)
@@ -677,11 +698,15 @@ private fun ReviewAndConsentStage(
                             text = "Refund Credit Bank Account",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                         )
-                        StatutoryBadge(text = "Pre-Validated", tone = BadgeTone.SUCCESS)
+                        StatutoryBadge(
+                            text = if (selectedBank.isPreValidated) "Pre-Validated" else "Not validated yet",
+                            tone = if (selectedBank.isPreValidated) BadgeTone.SUCCESS else BadgeTone.WARNING
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "${selectedBank.bankName} • ${selectedBank.accountNumber}",
+                        text = if (selectedBank.accountNumber.isBlank()) "No refund account added yet. Add it on the Profile tab."
+                        else "${selectedBank.bankName} • ${selectedBank.accountNumber}",
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Spacer(Modifier.height(2.dp))
@@ -901,6 +926,9 @@ private fun DirectSubmissionStage(
     activeDriverType: String = "IN_APP_LIVE_DRIVER",
     isSubmitting: Boolean,
     stepText: String,
+    gaps: List<String> = emptyList(),
+    returnDetails: Map<ReturnDetailField, String> = emptyMap(),
+    onReturnDetailChange: (ReturnDetailField, String) -> Unit = { _, _ -> },
     onStartSubmission: () -> Unit
 ) {
     Column(
@@ -985,10 +1013,15 @@ private fun DirectSubmissionStage(
             }
         }
 
+        if (gaps.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            MissingReturnDetailsCard(gaps = gaps, details = returnDetails, onChange = onReturnDetailChange)
+        }
+
         Spacer(Modifier.height(24.dp))
 
         ZeroTaxPrimaryButton(
-            text = if (isSubmitting) "Preparing..." else "Prepare & Save ITR JSON",
+            text = if (isSubmitting) "Preparing..." else if (gaps.isNotEmpty()) "Check again & Save ITR JSON" else "Prepare & Save ITR JSON",
             onClick = onStartSubmission,
             enabled = !isSubmitting,
             isLoading = isSubmitting,
@@ -996,6 +1029,78 @@ private fun DirectSubmissionStage(
         )
 
         Spacer(Modifier.height(120.dp))
+    }
+}
+
+/** Which form field answers each gap the official compiler reports. */
+internal fun fieldsForGap(gap: String): List<ReturnDetailField> = when {
+    gap == "Date of birth" -> listOf(ReturnDetailField.DATE_OF_BIRTH)
+    gap == "Father's name" -> listOf(ReturnDetailField.FATHER_NAME)
+    gap == "Flat or door number" -> listOf(ReturnDetailField.FLAT_OR_DOOR)
+    gap == "Locality or area" -> listOf(ReturnDetailField.LOCALITY)
+    gap == "City or district" -> listOf(ReturnDetailField.CITY)
+    gap == "State" -> listOf(ReturnDetailField.STATE_CODE)
+    gap == "PIN code" -> listOf(ReturnDetailField.PIN_CODE)
+    gap == "Place of verification" -> listOf(ReturnDetailField.VERIFICATION_PLACE)
+    gap.startsWith("Your profession and its 44ADA code") -> listOf(ReturnDetailField.PROFESSION_NAME, ReturnDetailField.PROFESSION_CODE)
+    else -> emptyList()
+}
+
+/** Plain words for gaps the user can't fill on this screen, with where to fix them. */
+internal fun explainGap(gap: String): String = when {
+    gap.startsWith("A software ID registered") ->
+        "ZeroTax's registration with the Income Tax Department. Upload files can be made once it's done."
+    gap == "Mobile number" || gap == "Email address" -> "$gap: add it on the Profile tab."
+    gap.startsWith("A bank account") || gap.startsWith("A valid IFSC") -> "$gap: add your refund account on the Profile tab."
+    gap == "Surname" -> "Your full name as on your PAN: add it on the Profile tab."
+    else -> gap
+}
+
+@Composable
+private fun MissingReturnDetailsCard(
+    gaps: List<String>,
+    details: Map<ReturnDetailField, String>,
+    onChange: (ReturnDetailField, String) -> Unit
+) {
+    val fields = gaps.flatMap(::fieldsForGap).distinct()
+    val others = gaps.filter { fieldsForGap(it).isEmpty() }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Still needed for the official file",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            )
+            Spacer(Modifier.height(8.dp))
+            fields.forEach { field ->
+                OutlinedTextField(
+                    value = details[field].orEmpty(),
+                    onValueChange = { onChange(field, it) },
+                    label = { Text(field.label) },
+                    placeholder = { Text(field.hint) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = when (field) {
+                            ReturnDetailField.PIN_CODE, ReturnDetailField.STATE_CODE, ReturnDetailField.PROFESSION_CODE -> KeyboardType.Number
+                            else -> KeyboardType.Text
+                        }
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+            }
+            others.forEach { gap ->
+                Text(
+                    text = "• " + explainGap(gap),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+        }
     }
 }
 
