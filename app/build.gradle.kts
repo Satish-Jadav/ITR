@@ -107,11 +107,23 @@ android {
                 ?: keystoreProperties.getProperty("keyPassword")
 
             val debugKeystore = signingConfigs.getByName("debug").storeFile
+            // A release signed with the public debug key (password "android") can
+            // be replaced by anyone's build as an "update". Only fall back to it
+            // when asked for explicitly, e.g. a CI test build:
+            //   ./gradlew :app:assembleRelease -Pzerotax.allowDebugSignedRelease=true
+            val allowDebugSignedRelease =
+                (project.findProperty("zerotax.allowDebugSignedRelease") as String?)?.toBoolean() == true
             if (!keyStorePath.isNullOrBlank() && file(keyStorePath).exists()) {
                 storeFile = file(keyStorePath)
                 storePassword = storePass
                 keyAlias = alias
                 keyPassword = keyPass
+            } else if (!allowDebugSignedRelease) {
+                logger.warn(
+                    "ZeroTax: no release keystore found (RELEASE_KEYSTORE_PATH or keystore.properties). " +
+                        "The release build will be unsigned. Pass -Pzerotax.allowDebugSignedRelease=true " +
+                        "only for test builds."
+                )
             } else if (debugKeystore != null && debugKeystore.exists()) {
                 storeFile = debugKeystore
                 storePassword = signingConfigs.getByName("debug").storePassword
@@ -156,7 +168,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 }

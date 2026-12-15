@@ -260,6 +260,19 @@ object ZeroTaxAuthSecurityManager {
             return@withContext Result.failure(IllegalArgumentException("Invalid Google Account email."))
         }
 
+        if (idToken.isBlank()) {
+            return@withContext Result.failure(SecurityException("Google sign-in returned no ID token."))
+        }
+        // A Google sign-in must not take over an account made with a password on
+        // this device: that would let anyone holding a Google account with the
+        // same address skip the password and get the linked PAN.
+        val existing = localUserRegistry[cleanedEmail]
+        if (existing != null && existing.authProvider != AuthProvider.GOOGLE) {
+            return@withContext Result.failure(
+                SecurityException("This email already has a ZeroTax password account. Sign in with your password.")
+            )
+        }
+
         val uid = "goog_${UUID.nameUUIDFromBytes(cleanedEmail.toByteArray())}"
         val userRecord = StoredUserRecord(
             uid = uid,
@@ -269,7 +282,7 @@ object ZeroTaxAuthSecurityManager {
             salt = "GOOGLE_SALT",
             authProvider = AuthProvider.GOOGLE,
             isVerified = true,
-            pan = localUserRegistry[cleanedEmail]?.pan
+            pan = existing?.pan
         )
         persistUser(userRecord)
         markFirstLoginCompleted(userRecord)
@@ -313,47 +326,33 @@ object ZeroTaxAuthSecurityManager {
         }.getOrDefault(false)
     }
 
-    suspend fun signInWithBiometrics(cipher: javax.crypto.Cipher? = null): Result<UserAuthProfile> = withContext(Dispatchers.Default) {
-        if (cipher != null && !verifyBiometricCipher(cipher)) {
+    /**
+     * Unlocks the last enrolled account on this device. Requires the cipher that
+     * BiometricPrompt returns for a key that only works after a strong biometric
+     * match; without it there is no proof that a biometric check happened.
+     */
+    suspend fun signInWithBiometrics(cipher: javax.crypto.Cipher?): Result<UserAuthProfile> = withContext(Dispatchers.Default) {
+        if (!verifyBiometricCipher(cipher)) {
             return@withContext Result.failure(
-                SecurityException("Hardware CryptoObject verification failed: KeyStore cipher was not authorized by biometric hardware.")
+                SecurityException("Biometric unlock was not confirmed by the device. Sign in with your password.")
             )
         }
-        // If an existing session exists, refresh it; otherwise restore enrolled account
-        val current = activeUserSession
-        if (current != null) {
-            val refreshed = current.copy(lastLoginEpochMs = System.currentTimeMillis())
-            activeUserSession = refreshed
-            Result.success(refreshed)
-        } else {
-            val enrolled = getLastEnrolledUser()
-            if (enrolled != null) {
-                val bioProfile = UserAuthProfile(
-                    uid = enrolled.uid,
-                    email = enrolled.email,
-                    displayName = enrolled.displayName,
-                    photoUrl = null,
-                    authProvider = AuthProvider.BIOMETRIC_VAULT,
-                    isEmailVerified = enrolled.isVerified,
-                    lastLoginEpochMs = System.currentTimeMillis(),
-                    primaryPanLinked = enrolled.pan
-                )
-                activeUserSession = bioProfile
-                Result.success(bioProfile)
-            } else {
-                val bioProfile = UserAuthProfile(
-                    uid = "bio_${UUID.randomUUID().toString().take(8)}",
-                    email = "biometric.user@zerotax.local",
-                    displayName = "Biometric Vault User",
-                    photoUrl = null,
-                    authProvider = AuthProvider.BIOMETRIC_VAULT,
-                    isEmailVerified = true,
-                    lastLoginEpochMs = System.currentTimeMillis()
-                )
-                activeUserSession = bioProfile
-                Result.success(bioProfile)
-            }
-        }
+        val enrolled = getLastEnrolledUser()
+            ?: return@withContext Result.failure(
+                IllegalStateException("No account is set up for biometric unlock on this device. Sign in first.")
+            )
+        val bioProfile = UserAuthProfile(
+            uid = enrolled.uid,
+            email = enrolled.email,
+            displayName = enrolled.displayName,
+            photoUrl = null,
+            authProvider = AuthProvider.BIOMETRIC_VAULT,
+            isEmailVerified = enrolled.isVerified,
+            lastLoginEpochMs = System.currentTimeMillis(),
+            primaryPanLinked = enrolled.pan
+        )
+        activeUserSession = bioProfile
+        Result.success(bioProfile)
     }
 
     fun signOut() {

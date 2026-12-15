@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 object SqlCipherHardwareVaultBuilder {
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
     private const val MASTER_KEY_ALIAS = "zero_tax_sqlcipher_master_key_v1"
+    private const val BIOMETRIC_KEY_ALIAS = "zero_tax_biometric_unlock_key_v1"
     private const val PREFS_FILE = "zero_tax_wrapped_passphrase_prefs"
     private const val KEY_CIPHERTEXT = "ct"
     private const val KEY_IV = "iv"
@@ -47,11 +48,48 @@ object SqlCipherHardwareVaultBuilder {
             .build()
     }
 
+    /**
+     * Cipher for BiometricPrompt.CryptoObject. It uses its own Keystore key that
+     * works only right after a strong biometric match, so a cipher that can
+     * encrypt is proof the user passed the prompt. (The database master key has
+     * no such rule, so it can't be used for this.)
+     */
     fun createCipherForBiometricAuth(): Cipher {
-        val hardwareKey = getOrCreateHardwareKey()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, hardwareKey)
+        try {
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateBiometricKey())
+        } catch (e: android.security.keystore.KeyPermanentlyInvalidatedException) {
+            // A fingerprint or face was added or removed: the old key is gone for
+            // good. Make a new one; the next prompt confirms the current biometrics.
+            KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.deleteEntry(BIOMETRIC_KEY_ALIAS)
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateBiometricKey())
+        }
         return cipher
+    }
+
+    private fun getOrCreateBiometricKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        keyStore.getKey(BIOMETRIC_KEY_ALIAS, null)?.let { return it as SecretKey }
+
+        val builder = KeyGenParameterSpec.Builder(
+            BIOMETRIC_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setUserAuthenticationRequired(true)
+            .setInvalidatedByBiometricEnrollment(true)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            // 0 seconds: every single use needs its own biometric match.
+            builder.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setUserAuthenticationValidityDurationSeconds(-1)
+        }
+        val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+        keyGenerator.init(builder.build())
+        return keyGenerator.generateKey()
     }
 
     @Synchronized

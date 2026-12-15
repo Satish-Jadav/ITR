@@ -1426,11 +1426,17 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
-    fun signInWithGoogle(email: String, name: String) {
-        signInWithGoogle("google_credential_${System.currentTimeMillis()}", email, name)
+    /** Biometric unlock could not run or failed: no sign-in, ask for the password. */
+    fun reportBiometricUnavailable() {
+        _uiState.update {
+            it.copy(
+                isAuthLoading = false,
+                authErrorMessage = "Biometric unlock isn't available right now. Sign in with your password."
+            )
+        }
     }
 
-    fun signInWithBiometrics(cipher: javax.crypto.Cipher? = null) {
+    fun signInWithBiometrics(cipher: javax.crypto.Cipher?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isAuthLoading = true, authErrorMessage = null) }
             val result = ZeroTaxAuthSecurityManager.signInWithBiometrics(cipher)

@@ -79,14 +79,26 @@ class ZeroTaxAuthSecurityManagerTest {
     }
 
     @Test
-    fun testSignInWithBiometrics_CreatesBiometricSession() = runBlocking {
-        val bioResult = ZeroTaxAuthSecurityManager.signInWithBiometrics()
-        assertTrue(bioResult.isSuccess)
-        val profile = bioResult.getOrThrow()
+    fun testSignInWithBiometrics_WithoutDeviceCipher_Fails() = runBlocking {
+        // A call with no cipher (for example after a prompt error or a hooked
+        // callback) must not sign anyone in.
+        val bioResult = ZeroTaxAuthSecurityManager.signInWithBiometrics(null)
+        assertTrue(bioResult.isFailure)
+        assertFalse(ZeroTaxAuthSecurityManager.isAuthenticated())
+    }
 
-        assertEquals(AuthProvider.BIOMETRIC_VAULT, profile.authProvider)
-        assertTrue(profile.uid.startsWith("bio_"))
-        assertTrue(ZeroTaxAuthSecurityManager.isAuthenticated())
+    @Test
+    fun testSignInWithGoogle_DoesNotTakeOverPasswordAccount() = runBlocking {
+        val email = "password.owner@zerotax.in"
+        assertTrue(ZeroTaxAuthSecurityManager.signUpWithEmail(email, "StrongPassword123!", "Owner").isSuccess)
+        ZeroTaxAuthSecurityManager.signOut()
+
+        val google = ZeroTaxAuthSecurityManager.signInWithGoogle("eyJhbGciOiJSUzI1NiIs...", email, "Someone Else")
+        assertTrue(google.isFailure)
+        assertFalse(ZeroTaxAuthSecurityManager.isAuthenticated())
+
+        // The password account still works.
+        assertTrue(ZeroTaxAuthSecurityManager.signInWithEmail(email, "StrongPassword123!").isSuccess)
     }
 
     @Test
