@@ -123,7 +123,7 @@ class HardenedEphemeralPortalBridgeTest {
     fun testParsePrefillJsonWithZeroTdsAndGrossSalaryFallback() {
         val zeroTdsPrefill = """
             {
-                "pan": "BZRPJ9498J",
+                "pan": "ABCPE1234F",
                 "grossSalary": 896645,
                 "employerName": "Private Enterprise Ltd",
                 "employerTan": "PUNE09988G",
