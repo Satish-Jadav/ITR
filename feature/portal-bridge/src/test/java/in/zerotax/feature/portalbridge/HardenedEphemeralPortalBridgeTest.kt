@@ -3,6 +3,8 @@ package `in`.zerotax.feature.portalbridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -181,5 +183,35 @@ class HardenedEphemeralPortalBridgeTest {
         assertEquals("123456789012", HardenedEphemeralPortalBridge.latestCapturedBankAccount)
         assertEquals("SBIN0001234", HardenedEphemeralPortalBridge.latestCapturedBankIfsc)
         assertEquals("State Bank of India", HardenedEphemeralPortalBridge.latestCapturedBankName)
+    }
+
+    @Test
+    fun testTrustedPortalUrlNeedsHttpsAndAllowedHost() {
+        assertTrue(HardenedEphemeralPortalBridge.isTrustedPortalUrl("https://eportal.incometax.gov.in/iec/foservices/#/dashboard"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("http://eportal.incometax.gov.in/"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("https://eportal.incometax.gov.in.evil.example/"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("https://evil.example/?x=eportal.incometax.gov.in"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("https://eportal.incometax.gov.in@evil.example/"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("https://eportal.incometax.gov.in:8443/"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl("javascript:alert(1)"))
+        assertFalse(HardenedEphemeralPortalBridge.isTrustedPortalUrl(null))
+    }
+
+    @Test
+    fun testBridgeRejectsCallsWithoutTokenOrOffPortal() {
+        val token = bridge.bridgeTokenForTest()
+        // No trusted top frame yet.
+        assertFalse(bridge.isBridgeCallAllowed(token))
+
+        bridge.onMainFrameStarted("https://eportal.incometax.gov.in/iec/foservices/")
+        assertTrue(bridge.isBridgeCallAllowed(token))
+        // An iframe without the token, or with a guess, is refused.
+        assertFalse(bridge.isBridgeCallAllowed(null))
+        assertFalse(bridge.isBridgeCallAllowed(""))
+        assertFalse(bridge.isBridgeCallAllowed("0".repeat(64)))
+
+        // Once the top frame leaves the portal, even the real token stops working.
+        bridge.onMainFrameStarted("https://evil.example/")
+        assertFalse(bridge.isBridgeCallAllowed(token))
     }
 }

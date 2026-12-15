@@ -58,6 +58,44 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
     private var watchdogJob: Job? = null
     var activePan: String = ""
 
+    // The JS bridge is visible to every frame in the WebView, including cross-origin
+    // iframes. Calls are accepted only with this per-session token, which is put only
+    // into the top frame and only while that frame is on an allowed portal origin.
+    private val bridgeToken: String = java.security.SecureRandom().let { rnd ->
+        ByteArray(32).also { rnd.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+    }
+
+    @Volatile
+    private var mainFrameTrusted: Boolean = false
+
+    /** Called with each top-frame navigation; only https pages on [ALLOWED_HOSTS] may use the bridge. */
+    internal fun onMainFrameStarted(url: String?) {
+        mainFrameTrusted = isTrustedPortalUrl(url)
+    }
+
+    internal fun isBridgeCallAllowed(token: String?): Boolean {
+        if (!mainFrameTrusted || token == null) return false
+        return java.security.MessageDigest.isEqual(
+            token.toByteArray(Charsets.UTF_8),
+            bridgeToken.toByteArray(Charsets.UTF_8)
+        )
+    }
+
+    internal fun bridgeTokenForTest(): String = bridgeToken
+
+    private fun bridgeTokenScript(): String = """
+        (function() {
+            try {
+                if (window.top !== window.self) return;
+                if (!Object.prototype.hasOwnProperty.call(window, '__ztBridgeToken')) {
+                    Object.defineProperty(window, '__ztBridgeToken', {
+                        value: '$bridgeToken', writable: false, enumerable: false, configurable: false
+                    });
+                }
+            } catch (e) {}
+        })();
+    """.trimIndent()
+
     companion object {
         val ALLOWED_HOSTS = setOf(
             "eportal.incometax.gov.in",
@@ -68,6 +106,17 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
             "insight.gov.in"
         )
         const val PORTAL_TIMEOUT_MS = 15_000L
+
+        /** True only for https URLs on an allowed portal host, default port, no user info. */
+        fun isTrustedPortalUrl(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+            if (!"https".equals(uri.scheme, ignoreCase = true)) return false
+            if (uri.rawUserInfo != null) return false
+            if (uri.port != -1 && uri.port != 443) return false
+            val host = uri.host?.lowercase() ?: return false
+            return ALLOWED_HOSTS.contains(host)
+        }
         // VUL-09 FIX: Extend Aadhaar scrub regex to also cover hyphen and dot separators.
         // Original \s? only matched spaces; attackers could bypass with "1234-5678-9012" format.
         val AADHAAR_SCRUB_REGEX = Regex("""\b\d{4}[\s\-.]?\d{4}[\s\-.]?\d{4}\b""")
@@ -171,9 +220,11 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
         }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val host = request?.url?.host?.lowercase() ?: return true
-                val isAllowed = ALLOWED_HOSTS.contains(host)
-                return !isAllowed
+                val url = request?.url?.toString() ?: return true
+                return !isTrustedPortalUrl(url)
+            }
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                onMainFrameStarted(url)
             }
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
                 val code = errorResponse?.statusCode ?: 0
@@ -187,6 +238,9 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                 }
             }
             override fun onPageFinished(view: WebView?, url: String?) {
+                onMainFrameStarted(url)
+                if (!isTrustedPortalUrl(url)) return
+                view?.evaluateJavascript(bridgeTokenScript(), null)
                 view?.evaluateJavascript(getReadOnlyInterceptorScript(), null)
                 _state.value = PortalBridgeState.AwaitingUserOtp
                 if (activePan.isNotBlank()) {
@@ -211,7 +265,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                         }
                         val content = connection.getInputStream().bufferedReader().use { it.readText() }
                         withContext(Dispatchers.Default) {
-                            PortalJsBridge().onJsonIntercepted(url, content)
+                            handleInterceptedJson(url, content)
                         }
                     } catch (e: Exception) {}
                 }
@@ -702,7 +756,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                     try {
                         const trimmed = text.trim();
                         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-                            window.ZeroTaxClientBridge.onJsonIntercepted(url, text);
+                            window.ZeroTaxClientBridge.onJsonIntercepted(window.__ztBridgeToken, url, text);
                         }
                     } catch(e) {}
                 }
@@ -808,7 +862,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                 setInputValue(['input[name*="tdsClaimed"]', 'input[id*="tdsClaimed"]', 'input[formcontrolname="tdsClaimed"]'], String(data.tdsClaimed));
 
                 if (window.ZeroTaxClientBridge && window.ZeroTaxClientBridge.onAutoFillComplete) {
-                    window.ZeroTaxClientBridge.onAutoFillComplete(populated);
+                    window.ZeroTaxClientBridge.onAutoFillComplete(window.__ztBridgeToken, populated);
                 }
             })();
         """.trimIndent()
@@ -818,52 +872,59 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
 
     inner class PortalJsBridge {
         @JavascriptInterface
-        fun onJsonIntercepted(url: String, rawBody: String) {
-            scope.launch(Dispatchers.Default) {
-                runCatching {
-                    val sanitized = rawBody.replace(AADHAAR_SCRUB_REGEX, "[Aadhaar Redacted]")
-                    JSONObject(sanitized)
-                    val type = when {
-                        url.contains("prefill", true) -> PayloadType.PREFILL_JSON
-                        url.contains("26as", true) -> PayloadType.FORM_26AS_JSON
-                        url.contains("ais", true) || url.contains("tis", true) -> PayloadType.AIS_TIS_JSON
-                        url.contains("downloadfile", true) || sanitized.contains("\"ITR\"", true) || sanitized.contains("\"GrossSalary\"", true) -> PayloadType.PREFILL_JSON
-                        else -> PayloadType.PORTAL_PROFILE_JSON
-                    }
-                    synchronized(capturedPayloads) {
-                        capturedPayloads[type] = sanitized
-                        setPortalSessionActive(true)
-                        _state.value = PortalBridgeState.CapturingPayloads(capturedPayloads.keys.toSet())
-                    }
-                    val parsed = parsePayloadToTransactions(sanitized, type)
-                    if (parsed.isNotEmpty()) {
-                        ItdTransactionFetcher.updateLiveTransactions(parsed)
-                        if (activePan.isNotBlank()) {
-                            ItdTransactionFetcher.updateAndPersistLiveTransactions(activePan, parsed, null)
-                        }
-                    }
-                    if (capturedPayloads.keys.containsAll(setOf(PayloadType.PREFILL_JSON, PayloadType.FORM_26AS_JSON, PayloadType.AIS_TIS_JSON))) {
-                        watchdogJob?.cancel()
-                        val snapshot = HashMap(capturedPayloads)
-                        sanitizePortalSessionImmediately {
-                            _state.value = PortalBridgeState.CompletedAndSanitized(snapshot)
-                        }
-                    }
-                }
-            }
+        fun onJsonIntercepted(token: String?, url: String, rawBody: String) {
+            if (!isBridgeCallAllowed(token)) return
+            handleInterceptedJson(url, rawBody)
         }
 
         @JavascriptInterface
-        fun onAutoFillComplete(fieldsCount: Int) {
+        fun onAutoFillComplete(token: String?, fieldsCount: Int) {
+            if (!isBridgeCallAllowed(token)) return
             scope.launch(Dispatchers.Main) {
                 _state.value = PortalBridgeState.AutoFillCompleted(fieldsCount)
             }
         }
 
         @JavascriptInterface
-        fun onCpcStatusPolled(ackNo: String, statusText: String, refundAmount: Long) {
+        fun onCpcStatusPolled(token: String?, ackNo: String, statusText: String, refundAmount: Long) {
+            if (!isBridgeCallAllowed(token)) return
             scope.launch(Dispatchers.Main) {
                 // Post-filing CPC processing status callback
+            }
+        }
+    }
+
+    private fun handleInterceptedJson(url: String, rawBody: String) {
+        scope.launch(Dispatchers.Default) {
+            runCatching {
+                val sanitized = rawBody.replace(AADHAAR_SCRUB_REGEX, "[Aadhaar Redacted]")
+                JSONObject(sanitized)
+                val type = when {
+                    url.contains("prefill", true) -> PayloadType.PREFILL_JSON
+                    url.contains("26as", true) -> PayloadType.FORM_26AS_JSON
+                    url.contains("ais", true) || url.contains("tis", true) -> PayloadType.AIS_TIS_JSON
+                    url.contains("downloadfile", true) || sanitized.contains("\"ITR\"", true) || sanitized.contains("\"GrossSalary\"", true) -> PayloadType.PREFILL_JSON
+                    else -> PayloadType.PORTAL_PROFILE_JSON
+                }
+                synchronized(capturedPayloads) {
+                    capturedPayloads[type] = sanitized
+                    setPortalSessionActive(true)
+                    _state.value = PortalBridgeState.CapturingPayloads(capturedPayloads.keys.toSet())
+                }
+                val parsed = parsePayloadToTransactions(sanitized, type)
+                if (parsed.isNotEmpty()) {
+                    ItdTransactionFetcher.updateLiveTransactions(parsed)
+                    if (activePan.isNotBlank()) {
+                        ItdTransactionFetcher.updateAndPersistLiveTransactions(activePan, parsed, null)
+                    }
+                }
+                if (capturedPayloads.keys.containsAll(setOf(PayloadType.PREFILL_JSON, PayloadType.FORM_26AS_JSON, PayloadType.AIS_TIS_JSON))) {
+                    watchdogJob?.cancel()
+                    val snapshot = HashMap(capturedPayloads)
+                    sanitizePortalSessionImmediately {
+                        _state.value = PortalBridgeState.CompletedAndSanitized(snapshot)
+                    }
+                }
             }
         }
     }
@@ -882,7 +943,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                         dt.items.add(file);
                         fileInput.files = dt.files;
                         fileInput.dispatchEvent(new Event('change', { bubbles: true }));
-                        window.ZeroTaxClientBridge.onAutoFillComplete(1);
+                        window.ZeroTaxClientBridge.onAutoFillComplete(window.__ztBridgeToken, 1);
                     }
                 } catch(e) {
                     console.error('CBDT JSON Injection error', e);
@@ -943,7 +1004,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                     const statusRow = document.querySelector('tr[data-ack="' + ack + '"]') || document.querySelector('.cpc-status-card');
                     if (statusRow) {
                         const text = statusRow.innerText || '';
-                        window.ZeroTaxClientBridge.onCpcStatusPolled(ack, text, 0);
+                        window.ZeroTaxClientBridge.onCpcStatusPolled(window.__ztBridgeToken, ack, text, 0);
                     }
                 } catch(e) {}
             })();
@@ -1147,7 +1208,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
 
                     if (extracted.grossSalary || extracted.tdsWithheld || extracted.fullName) {
                         if (window.ZeroTaxClientBridge && window.ZeroTaxClientBridge.onJsonIntercepted) {
-                            window.ZeroTaxClientBridge.onJsonIntercepted('https://eportal.incometax.gov.in/iec/foservices/api/dom-summary', JSON.stringify(extracted));
+                            window.ZeroTaxClientBridge.onJsonIntercepted(window.__ztBridgeToken, 'https://eportal.incometax.gov.in/iec/foservices/api/dom-summary', JSON.stringify(extracted));
                         }
                     }
 
@@ -1190,7 +1251,7 @@ class HardenedEphemeralPortalBridge(private val scope: CoroutineScope) {
                             return null;
                         }).then(body => {
                             if (body && window.ZeroTaxClientBridge) {
-                                window.ZeroTaxClientBridge.onJsonIntercepted(ep, body);
+                                window.ZeroTaxClientBridge.onJsonIntercepted(window.__ztBridgeToken, ep, body);
                             }
                         }).catch(() => {});
                     });

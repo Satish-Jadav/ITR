@@ -24,76 +24,65 @@ object ZeroTaxAuthSecurityManager {
     private var activeUserSession: UserAuthProfile? = null
 
     // Local secure user repository (local persistent state)
-    private val localUserRegistry = mutableMapOf<String, StoredUserRecord>()
+    private val localUserRegistry = java.util.concurrent.ConcurrentHashMap<String, StoredUserRecord>()
+
+    // Encrypted on-device account list. Null until init() and in JVM unit tests,
+    // where accounts live in memory only.
+    @Volatile
+    private var registryStore: EncryptedAuthRegistryStore? = null
 
     @Volatile
-    private var appContext: android.content.Context? = null
+    private var lastEnrolledEmail: String? = null
+
+    @Volatile
+    private var firstLoginCompleted: Boolean = false
 
     fun init(context: android.content.Context) {
-        appContext = context.applicationContext
-        loadPersistedUsers()
+        val prefs = context.applicationContext.getSharedPreferences(
+            EncryptedAuthRegistryStore.PREFS_FILE, android.content.Context.MODE_PRIVATE
+        )
+        attachStore(EncryptedAuthRegistryStore(prefs, AesGcmStringSealer { AuthRegistryKeystoreKey.getOrCreate() }))
     }
 
-    private fun loadPersistedUsers() {
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        for ((email, recordJson) in prefs.all) {
-            if (recordJson is String) {
-                try {
-                    val obj = org.json.JSONObject(recordJson)
-                    localUserRegistry[email] = StoredUserRecord(
-                        uid = obj.getString("uid"),
-                        email = obj.getString("email"),
-                        displayName = obj.getString("displayName"),
-                        passwordHash = obj.getString("passwordHash"),
-                        salt = obj.getString("salt"),
-                        authProvider = AuthProvider.valueOf(obj.getString("authProvider")),
-                        isVerified = obj.getBoolean("isVerified"),
-                        pan = obj.optString("pan").takeIf { it.isNotBlank() }
-                    )
-                } catch (_: Exception) {}
-            }
+    /** Loads accounts from [store]. Public for tests; the app calls [init]. */
+    @Synchronized
+    fun attachStore(store: EncryptedAuthRegistryStore) {
+        val snapshot = runCatching { store.load() }.getOrElse { EncryptedAuthRegistryStore.Snapshot() }
+        registryStore = store
+        localUserRegistry.clear()
+        localUserRegistry.putAll(snapshot.users)
+        lastEnrolledEmail = snapshot.lastEnrolledEmail
+        firstLoginCompleted = snapshot.firstLoginCompleted
+    }
+
+    @Synchronized
+    private fun saveRegistry() {
+        val store = registryStore ?: return
+        // If the Keystore can't encrypt, keep the account in memory for this run
+        // rather than write PAN or password hashes in plaintext.
+        runCatching {
+            store.save(
+                EncryptedAuthRegistryStore.Snapshot(
+                    users = localUserRegistry.toMap(),
+                    lastEnrolledEmail = lastEnrolledEmail,
+                    firstLoginCompleted = firstLoginCompleted
+                )
+            )
         }
     }
 
     private fun persistUser(record: StoredUserRecord) {
         localUserRegistry[record.email] = record
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        val obj = org.json.JSONObject().apply {
-            put("uid", record.uid)
-            put("email", record.email)
-            put("displayName", record.displayName)
-            put("passwordHash", record.passwordHash)
-            put("salt", record.salt)
-            put("authProvider", record.authProvider.name)
-            put("isVerified", record.isVerified)
-            if (!record.pan.isNullOrBlank()) {
-                put("pan", record.pan)
-            }
-        }
-        prefs.edit().putString(record.email, obj.toString()).apply()
+        saveRegistry()
     }
 
     fun markFirstLoginCompleted(record: StoredUserRecord) {
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        prefs.edit()
-            .putBoolean("has_completed_first_login", true)
-            .putString("last_enrolled_user_email", record.email)
-            .putString("last_enrolled_pan", record.pan ?: "")
-            .putString("last_enrolled_name", record.displayName)
-            .apply()
+        firstLoginCompleted = true
+        lastEnrolledEmail = record.email
+        saveRegistry()
     }
 
-    fun hasCompletedFirstLogin(): Boolean {
-        val ctx = appContext
-        if (ctx != null) {
-            val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-            if (prefs.getBoolean("has_completed_first_login", false)) return true
-        }
-        return localUserRegistry.isNotEmpty()
-    }
+    fun hasCompletedFirstLogin(): Boolean = firstLoginCompleted || localUserRegistry.isNotEmpty()
 
     data class StoredUserRecord(
         val uid: String,
@@ -107,13 +96,9 @@ object ZeroTaxAuthSecurityManager {
     )
 
     fun getLastEnrolledUser(): StoredUserRecord? {
-        val ctx = appContext
-        if (ctx != null) {
-            val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-            val email = prefs.getString("last_enrolled_user_email", null)
-            if (!email.isNullOrBlank() && localUserRegistry.containsKey(email)) {
-                return localUserRegistry[email]
-            }
+        val email = lastEnrolledEmail
+        if (!email.isNullOrBlank()) {
+            localUserRegistry[email]?.let { return it }
         }
         return localUserRegistry.values.firstOrNull()
     }

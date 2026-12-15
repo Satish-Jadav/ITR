@@ -44,7 +44,7 @@ class ZeroTaxAuthSecurityManagerTest {
     fun testSignInWithEmail_InvalidEmailOrPassword_FailsGracefully() = runBlocking {
         val invalidEmailResult = ZeroTaxAuthSecurityManager.signInWithEmail("invalid-email", "secret123")
         assertTrue(invalidEmailResult.isFailure)
-        assertTrue(invalidEmailResult.exceptionOrNull()?.message?.contains("valid email") == true)
+        assertTrue(invalidEmailResult.exceptionOrNull()?.message?.contains("valid Login ID") == true)
 
         val shortPasswordResult = ZeroTaxAuthSecurityManager.signInWithEmail("valid@test.com", "123")
         assertTrue(shortPasswordResult.isFailure)
