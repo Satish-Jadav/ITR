@@ -37,6 +37,8 @@ class ItdDirectFilingClient {
         private const val TAG = "ZeroTaxITDFiling"
         const val ITD_BASE_GATEWAY = "https://eportal.incometax.gov.in/iec/foservices"
         const val CBDT_SCHEME_AY = "2026-27"
+        /** Return JSON is prepared but not filed; the user uploads it on the portal. */
+        const val STATUS_READY_FOR_UPLOAD = "READY_FOR_UPLOAD"
     }
 
     /**
@@ -83,8 +85,10 @@ class ItdDirectFilingClient {
     }
 
     /**
-     * Submits the compiled CBDT JSON Return directly to the ITD e-filing gateway.
-     * 100% Zero-Mock: sends live payload without artificial delay stubs.
+     * Sends the compiled ITR JSON to the ZeroTax API, which checks it and returns
+     * it as a package for the user to upload on eportal.incometax.gov.in.
+     * Nothing is filed with the Income Tax Department here. An acknowledgement
+     * number is only passed on if the API returns a real one.
      */
     suspend fun submitItrDirectly(
         pan: String,
@@ -93,11 +97,9 @@ class ItdDirectFilingClient {
     ): Result<DirectFilingSubmissionResult> = withContext(Dispatchers.IO) {
         val maskedPan = "${pan.take(2)}***${pan.takeLast(2)}"
         ZeroTaxLogger.i(TAG, "submitItrDirectly: preparing dispatch for PAN $maskedPan")
-        if (!isSessionActive || volatileSessionToken == null) {
-            val err = "No active authenticated session with ITD. Please authenticate in-app."
-            ZeroTaxLogger.w(TAG, "submitItrDirectly aborted: $err")
-            return@withContext Result.failure(IllegalStateException(err))
-        }
+        // The API only prepares the return JSON for the user to upload on the
+        // ITD portal, so no ITD session is needed here. (volatileSessionToken was
+        // never assigned, so this check used to block every submission.)
 
         try {
             // Verify schema validity of compiled JSON
@@ -122,26 +124,39 @@ class ItdDirectFilingClient {
             }
 
             val json = cloudRes.getOrNull() ?: JSONObject()
-            val ackNumber = json.optString("acknowledgmentNumber").ifBlank {
-                json.optString("ackNo").ifBlank { json.optString("token") }
+            val filed = json.optBoolean("filed", false)
+            // Never use a download token or anything else as a stand-in acknowledgement.
+            val ackNumber = if (filed) {
+                json.optString("acknowledgmentNumber").ifBlank { json.optString("ackNo") }
+            } else {
+                ""
             }
-            val token = json.optString("token")
-            val timestamp = json.optString("timestamp").ifBlank {
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+            val timestamp = json.optString("preparedAtIso").ifBlank {
+                json.optString("timestamp").ifBlank {
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                }
             }
             val driverOrigin = json.optString("driver", "IN_APP_LIVE_DRIVER")
+            val status = if (filed && ackNumber.isNotBlank()) {
+                json.optString("verificationStatus", "PENDING_EVC")
+            } else {
+                STATUS_READY_FOR_UPLOAD
+            }
 
             val submissionResult = DirectFilingSubmissionResult(
                 isSuccess = true,
                 acknowledgmentNumber = ackNumber,
-                token = token,
+                token = json.optString("sha256"),
                 timestamp = timestamp,
-                verificationStatus = json.optString("verificationStatus", "PENDING_EVC"),
-                message = json.optString("message", "ITR Return successfully received by CBDT Central Processing Centre."),
+                verificationStatus = status,
+                message = json.optString(
+                    "message",
+                    "Your ITR JSON is ready. It has not been filed. Upload it on the Income Tax e-Filing portal, then e-verify there."
+                ),
                 driverOrigin = driverOrigin
             )
 
-            ZeroTaxLogger.i(TAG, "submitItrDirectly succeeded: Ack=$ackNumber Token=$token")
+            ZeroTaxLogger.i(TAG, "submitItrDirectly: status=$status filed=$filed")
             Result.success(submissionResult)
         } catch (e: Exception) {
             ZeroTaxLogger.e(TAG, "submitItrDirectly failed for PAN $maskedPan: ${e.message}", e)
@@ -173,8 +188,10 @@ class ItdDirectFilingClient {
     }
 
     /**
-     * Verifies the return instantly u/s 140A using the 6-digit Aadhaar OTP in-app.
-     * Completes full filing lifecycle without visiting external portal!
+     * e-Verifies a filed return through the API, if the API can really do it.
+     * Today the API answers that e-verification happens on the ITD portal, and
+     * that message is passed to the user. No CPC reference or ITR-V token is
+     * ever made up here; a prefill OTP session is not an e-verification.
      */
     suspend fun verifyReturnWithAadhaarOtp(
         pan: String,
@@ -184,66 +201,38 @@ class ItdDirectFilingClient {
         if (otpCode.length != 6 || !otpCode.all { it.isDigit() }) {
             return@withContext Result.failure(IllegalArgumentException("Aadhaar OTP must be exactly 6 numeric digits"))
         }
+        if (acknowledgmentNumber.isBlank()) {
+            return@withContext Result.failure(
+                IllegalStateException("This return has not been filed yet. Upload it on eportal.incometax.gov.in, then e-verify it there.")
+            )
+        }
 
         try {
-            // 1. Try unified cloud e-verification across active drivers (Quicko / CBDT Direct / In-App)
             val cloudEverify = ZeroTaxCloudApiBridge.everifyPortalReturn(pan, acknowledgmentNumber, otpCode)
-            if (cloudEverify.isSuccess) {
-                val json = cloudEverify.getOrNull() ?: JSONObject()
-                val timestamp = json.optString("verifiedAtIso").ifBlank {
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-                }
-                val cpcRef = json.optString("cpcVerificationRef").ifBlank {
-                    acknowledgmentNumber
-                }
-                val downloadToken = json.optString("token")
-                val driverOrigin = json.optString("driver", "IN_APP_LIVE_DRIVER")
+            if (cloudEverify.isFailure) {
+                val msg = cloudEverify.exceptionOrNull()?.message
+                    ?: "e-Verify your return on eportal.incometax.gov.in (e-File > e-Verify ITR)."
+                return@withContext Result.failure(IllegalStateException(msg))
+            }
 
-                val verificationResult = AadhaarVerificationResult(
+            val json = cloudEverify.getOrNull() ?: JSONObject()
+            val cpcRef = json.optString("cpcVerificationRef")
+            if (!json.optBoolean("success", false) || cpcRef.isBlank()) {
+                return@withContext Result.failure(
+                    IllegalStateException(json.optString("message", "e-Verification was not confirmed. Please e-verify on the portal."))
+                )
+            }
+
+            Result.success(
+                AadhaarVerificationResult(
                     isSuccess = true,
                     itrVAcknowledgmentNumber = acknowledgmentNumber,
-                    timestamp = timestamp,
+                    timestamp = json.optString("verifiedAtIso"),
                     cpcVerificationRef = cpcRef,
-                    receiptDownloadToken = downloadToken,
-                    driverOrigin = driverOrigin
+                    receiptDownloadToken = json.optString("token"),
+                    driverOrigin = json.optString("driver", "IN_APP_LIVE_DRIVER")
                 )
-                return@withContext Result.success(verificationResult)
-            }
-
-            // 2. Fallback to verifying active in-app OTP transaction session
-            val txn = activeAadhaarTxnId
-            if (txn.isNullOrBlank()) {
-                return@withContext Result.failure(IllegalStateException("No active OTP transaction found. Please request an OTP first."))
-            }
-
-            val cloudVerifyRes = ZeroTaxCloudApiBridge.verifyPortalOtp(pan, txn, otpCode)
-            if (cloudVerifyRes.isFailure) {
-                val err = cloudVerifyRes.exceptionOrNull()?.message ?: "Invalid OTP entered."
-                return@withContext Result.failure(IllegalArgumentException(err))
-            }
-
-            val json = cloudVerifyRes.getOrNull() ?: JSONObject()
-            val timestamp = json.optString("verifiedAtIso").ifBlank {
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-            }
-            val cpcRef = json.optString("cpcVerificationRef").ifBlank {
-                "CPC/EVC/2026-27/" + txn.take(7)
-            }
-            val downloadToken = json.optString("verificationToken").ifBlank {
-                "ITRV-DL-" + txn.take(10).uppercase()
-            }
-            val driverOrigin = json.optString("driver", "IN_APP_LIVE_DRIVER")
-
-            val verificationResult = AadhaarVerificationResult(
-                isSuccess = true,
-                itrVAcknowledgmentNumber = acknowledgmentNumber,
-                timestamp = timestamp,
-                cpcVerificationRef = cpcRef,
-                receiptDownloadToken = downloadToken,
-                driverOrigin = driverOrigin
             )
-
-            Result.success(verificationResult)
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
@@ -252,7 +241,7 @@ class ItdDirectFilingClient {
     }
 
     /**
-     * Retrieves active portal driver status (Quicko ERI, CBDT Direct ERI, or In-App Live Driver).
+     * Retrieves what the ZeroTax API can do (it prepares returns; it does not file them).
      */
     suspend fun fetchActiveDriverStatus(): Result<JSONObject> = withContext(Dispatchers.IO) {
         ZeroTaxCloudApiBridge.fetchPortalDriverStatus()

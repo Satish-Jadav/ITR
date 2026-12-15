@@ -6,6 +6,9 @@ import `in`.zerotax.core.model.AssessmentYearProfile
 import `in`.zerotax.core.model.CitizenCategory
 import `in`.zerotax.core.taxengine.calculator.DeterministicIndianTaxEngine
 import `in`.zerotax.core.taxengine.calculator.TaxpayerFinancialInput
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -53,6 +56,7 @@ import `in`.zerotax.feature.aiextractor.CopilotExplanation
 import `in`.zerotax.feature.aiextractor.OnDeviceTaxCopilot
 import `in`.zerotax.feature.aiextractor.SupportedVernacularLocale
 import `in`.zerotax.feature.portalbridge.ItdDirectFilingClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -124,8 +128,30 @@ fun PortalAssistantScreen(
 
     // Direct Submission & Acknowledgment states
     var isSubmitting by remember { mutableStateOf(false) }
-    var submissionStepText by remember { mutableStateOf("Ready for direct transmission") }
+    var submissionStepText by remember { mutableStateOf("Ready to prepare your ITR JSON") }
     var submissionResult by remember { mutableStateOf<DirectFilingSubmissionResult?>(null) }
+
+    // The prepared ITR JSON is saved to a file the user picks, for upload on the ITD portal.
+    var preparedReturnJson by remember { mutableStateOf<String?>(null) }
+    val returnSaverLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        val json = preparedReturnJson
+        if (uri != null && json != null) {
+            scope.launch(Dispatchers.IO) {
+                val saved = runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                }.isSuccess
+                submissionStepText = if (saved) {
+                    "Saved. Not filed yet: upload this file on eportal.incometax.gov.in (e-File > Income Tax Returns > File Income Tax Return), submit, then e-verify within 30 days."
+                } else {
+                    "Could not save the file. Please try again."
+                }
+            }
+        }
+    }
 
     // Aadhaar OTP e-Verification states
     var aadhaarOtpInput by remember { mutableStateOf("") }
@@ -333,7 +359,7 @@ fun PortalAssistantScreen(
                         onStartSubmission = {
                             scope.launch {
                                 isSubmitting = true
-                                submissionStepText = "Compiling CBDT AY 2026-27 JSON Schema..."
+                                submissionStepText = "Building your ITR-1 JSON for AY 2026-27..."
                                 delay(400)
                                 val realInput = TaxpayerFinancialInput(
                                     citizenCategory = CitizenCategory.REGULAR_BELOW_60,
@@ -359,16 +385,22 @@ fun PortalAssistantScreen(
                                     declaration = TaxpayerDeclaration(fullName = "Taxpayer", pan = assesseePan)
                                 )
 
-                                submissionStepText = "Establishing encrypted TLS session with ITD Gateway..."
-                                delay(500)
-                                submissionStepText = "Dispatching ITR-1 Sahaj Return to CPC Bengaluru..."
+                                submissionStepText = "Checking the ITR JSON..."
                                 val subRes = itdClient.submitItrDirectly(assesseePan, cbdtJson, selectedBank)
                                 isSubmitting = false
 
                                 if (subRes.isSuccess) {
-                                    submissionResult = subRes.getOrNull()
-                                    // Automatically advance to Aadhaar e-verification stage
-                                    currentStage = InAppFilingStage.AADHAAR_E_VERIFICATION
+                                    val result = subRes.getOrNull()
+                                    submissionResult = result
+                                    if (result != null && result.acknowledgmentNumber.isNotBlank()) {
+                                        // Only a real acknowledgement from a filing moves on to e-verification.
+                                        currentStage = InAppFilingStage.AADHAAR_E_VERIFICATION
+                                    } else {
+                                        // Not filed: let the user save the JSON to upload on the portal.
+                                        preparedReturnJson = cbdtJson
+                                        submissionStepText = result?.message ?: "Your ITR JSON is ready. It has not been filed."
+                                        returnSaverLauncher.launch("ITR1_AY2026-27_$assesseePan.json")
+                                    }
                                 } else {
                                     submissionStepText = "Submission error: " + (subRes.exceptionOrNull()?.message ?: "Network error")
                                 }
@@ -878,12 +910,12 @@ private fun DirectSubmissionStage(
             .padding(16.dp)
     ) {
         Text(
-            text = "Direct Transmission to ITD",
+            text = "Prepare Your ITR JSON",
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Dispatching validated ITR-1 Sahaj package to CPC Bengaluru Gateway.",
+            text = "ZeroTax builds and checks your ITR-1 JSON. You upload it on the e-Filing portal yourself; nothing is filed from this app.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -938,7 +970,7 @@ private fun DirectSubmissionStage(
                         text = "CBDT AY 2026-27 Payload",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
-                    StatutoryBadge(text = if (isSubmitting) "Transmitting" else "Ready", tone = BadgeTone.SUCCESS)
+                    StatutoryBadge(text = if (isSubmitting) "Preparing" else "Not filed", tone = BadgeTone.SUCCESS)
                 }
                 Spacer(Modifier.height(10.dp))
                 EnterpriseLedgerRow(label = "Filing Assessee PAN", statutoryRef = pan, amount = 0L)
@@ -956,7 +988,7 @@ private fun DirectSubmissionStage(
         Spacer(Modifier.height(24.dp))
 
         ZeroTaxPrimaryButton(
-            text = if (isSubmitting) "Submitting to ITD..." else "Submit Return Directly to ITD u/s 139(1)",
+            text = if (isSubmitting) "Preparing..." else "Prepare & Save ITR JSON",
             onClick = onStartSubmission,
             enabled = !isSubmitting,
             isLoading = isSubmitting,
