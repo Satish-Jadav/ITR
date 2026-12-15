@@ -112,4 +112,18 @@ class OfficialReturnPrefillTest {
         val p = OfficialReturnPrefill.build(complete.copy(employerTan = ""))
         assertTrue("Employer name and TAN from Form 16" in p.toAsk)
     }
+
+    @Test
+    fun `bank interest TDS from 26AS goes into the return and unclear sections are asked about`() {
+        val p = OfficialReturnPrefill.build(
+            complete.copy(otherTds = listOf(ReturnTdsCredit("TEST BANK LTD", "MUMT05678E", "194A", 20_000L, 2_000L)))
+        )
+        assertValid(p, OfficialItr1Compiler.SCHEMA_FILE)
+        assertEquals(17_000L, p.result.figures!!.taxesPaid)
+        val unclear = OfficialReturnPrefill.build(
+            complete.copy(otherTds = listOf(ReturnTdsCredit("TEST CLIENT", "MUMT05678E", "194J", 50_000L, 5_000L)))
+        )
+        assertTrue(unclear.toAsk.any { it.startsWith("Which part of section 194J") })
+        assertEquals("94J-B", OfficialReturnPrefill.tdsSectionCode("194J(b)"))
+    }
 }

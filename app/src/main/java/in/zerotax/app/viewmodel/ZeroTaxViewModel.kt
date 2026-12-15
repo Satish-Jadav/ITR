@@ -34,6 +34,8 @@ import `in`.zerotax.core.taxengine.compiler.official.ChallanEntry
 import `in`.zerotax.core.taxengine.compiler.official.OfficialReturnPrefill
 import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
 import `in`.zerotax.core.taxengine.compiler.official.ReturnProfile
+import `in`.zerotax.core.taxengine.compiler.official.ReturnTdsCredit
+import `in`.zerotax.core.taxengine.importer.Form26AsTextParser
 import `in`.zerotax.core.taxengine.compiler.official.SoftwareIdentity
 import `in`.zerotax.core.taxengine.reconciliation.DeterministicReconciler
 import `in`.zerotax.core.taxengine.routing.DeterministicItrFormRouter
@@ -82,6 +84,16 @@ enum class ReturnDetailField(val label: String, val hint: String) {
     PROFESSION_CODE("44ADA profession code", "5 digits from the ITR-4 code list, for example 14001")
 }
 
+/** TDS on something other than salary (bank interest, fees, rent), as read from Form 26AS. */
+data class OtherTdsCredit(
+    val deductorName: String,
+    val tan: String,
+    /** Section as 26AS prints it, for example "194A". */
+    val section: String,
+    val amountPaid: Long,
+    val tds: Long
+)
+
 data class ZeroTaxUiState(
     val currentTap: OnboardingTap? = OnboardingTap.Tap1IdentityConsent,
     val selectedWorkspaceTab: WorkspaceTab = WorkspaceTab.Filing,
@@ -118,6 +130,8 @@ data class ZeroTaxUiState(
     val taxpayerAddress: String = "",
     /** Extra details for the official return file, keyed by [ReturnDetailField]. */
     val returnDetails: Map<ReturnDetailField, String> = emptyMap(),
+    /** Non-salary TDS from Form 26AS. Salary TDS stays in [tdsDeposited26As]. */
+    val otherTdsCredits: List<OtherTdsCredit> = emptyList(),
     val isIfscLoading: Boolean = false,
     val ifscErrorMessage: String? = null,
     val presumptiveGross44ADA: Long = 0L,
@@ -1144,6 +1158,13 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
+    /** One line naming what the official return still needs, for import messages. */
+    private fun stillNeededNote(): String {
+        val gaps = prepareOfficialReturn().toAsk.filterNot { it.startsWith("A software ID registered") }
+        return if (gaps.isEmpty()) "" else " Still needed for your return: " + gaps.take(3).joinToString(", ") +
+            (if (gaps.size > 3) " and ${gaps.size - 3} more." else ".")
+    }
+
     fun updateReturnDetail(field: ReturnDetailField, value: String) {
         _uiState.update { it.copy(returnDetails = it.returnDetails + (field to value.trim())) }
         scheduleCloudSync()
@@ -1204,7 +1225,10 @@ class ZeroTaxViewModel : ViewModel() {
             bankIfsc = s.bankAccount.ifscCode,
             bankName = s.bankAccount.bankName,
             bankAccountNo = s.bankAccount.accountNumber,
-            hasForeignAssets = s.foreignAssetsDeclared
+            hasForeignAssets = s.foreignAssetsDeclared,
+            otherTds = s.otherTdsCredits.map {
+                ReturnTdsCredit(it.deductorName, it.tan, it.section, it.amountPaid, it.tds)
+            }
         )
         return OfficialReturnPrefill.build(profile)
     }
@@ -1654,6 +1678,12 @@ class ZeroTaxViewModel : ViewModel() {
                     put("returnDetails", JSONObject().apply {
                         current.returnDetails.forEach { (field, value) -> put(field.name, value) }
                     })
+                    put("otherTdsCredits", org.json.JSONArray().apply {
+                        current.otherTdsCredits.forEach { c ->
+                            put(JSONObject().put("name", c.deductorName).put("tan", c.tan).put("section", c.section)
+                                .put("amountPaid", c.amountPaid).put("tds", c.tds))
+                        }
+                    })
                     put("citizenCategory", current.citizenCategory.name)
                     put("filingTierMode", current.filingTierMode.name)
                     put("netTaxableNewRegime", current.newRegimeResult.netTaxableNormalIncomeRounded288A)
@@ -1866,6 +1896,12 @@ class ZeroTaxViewModel : ViewModel() {
                                     saved.optString(field.name, "").takeIf { v -> v.isNotBlank() }?.let { v -> field to v }
                                 }.toMap()
                             } ?: it.returnDetails,
+                            otherTdsCredits = json.optJSONArray("otherTdsCredits")?.let { arr ->
+                                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }.map { o ->
+                                    OtherTdsCredit(o.optString("name"), o.optString("tan"), o.optString("section"),
+                                        o.optLong("amountPaid"), o.optLong("tds"))
+                                }
+                            } ?: it.otherTdsCredits,
                             cloudVaultVersion = vaultVersion,
                             isVaultSyncedToCloud = true,
                             lastCloudSyncTimestamp = System.currentTimeMillis()
@@ -1973,7 +2009,7 @@ class ZeroTaxViewModel : ViewModel() {
             savingsInterest = state.savingsInterestRupees,
             taxpayerName = state.taxpayerFullName.ifBlank { state.pan },
             pan = state.pan,
-            tdsCredit = state.tdsDeposited26As + state.totalTaxPaidViaChallan,
+            tdsCredit = state.tdsDeposited26As + state.otherTdsCredits.sumOf { it.tds } + state.totalTaxPaidViaChallan,
             citizenCategory = state.citizenCategory,
             sec80dParents = state.section80DParents
         )
@@ -2181,12 +2217,49 @@ class ZeroTaxViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val state = _uiState.value
+
+                // Form 26AS exported from TRACES as text ("^"-separated).
+                val asText = runCatching { bytes.toString(Charsets.UTF_8) }.getOrDefault("")
+                if (Form26AsTextParser.looksLike26As(asText)) {
+                    val tds = Form26AsTextParser.parse(asText)
+                    if (tds.deductors.isEmpty()) {
+                        kotlinx.coroutines.withContext(Dispatchers.Main) { onError("No TDS rows were found in $fileName.") }
+                        return@launch
+                    }
+                    if (tds.assessmentYear != null && tds.assessmentYear != state.assessmentYear) {
+                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            onError("$fileName is for AY ${tds.assessmentYear}, not AY ${state.assessmentYear}, so nothing was imported.")
+                        }
+                        return@launch
+                    }
+                    val salaryRows = tds.deductors.filter { it.isSalary }
+                    _uiState.update { current ->
+                        current.copy(
+                            tdsDeposited26As = if (salaryRows.isNotEmpty()) tds.salaryTds else current.tdsDeposited26As,
+                            employerTan = salaryRows.singleOrNull()?.tan ?: current.employerTan,
+                            employerName = current.employerName.ifBlank { salaryRows.singleOrNull()?.deductorName.orEmpty() },
+                            otherTdsCredits = tds.otherTds.map { OtherTdsCredit(it.deductorName, it.tan, it.section, it.amountPaidOrCredited, it.tdsDeposited) }
+                        )
+                    }
+                    recompute()
+                    scheduleCloudSync()
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        onSuccess(
+                            "Imported Form 26AS: salary TDS ${IndianCurrencyFormatter.formatRupees(tds.salaryTds)}, " +
+                                "other TDS ${IndianCurrencyFormatter.formatRupees(tds.otherTds.sumOf { it.tdsDeposited })} from ${tds.otherTds.size} deductor(s)." +
+                                stillNeededNote()
+                        )
+                    }
+                    return@launch
+                }
+
+                // Form 16 and 26AS PDFs are usually locked with the PAN and date of birth.
                 val unlocker = SilentPdfUnlocker()
                 val unlockRes = unlocker.attemptUnlock(
                     pdfBytes = bytes,
                     pan = state.pan,
-                    dobDdMmYyyy = "01011990",
-                    firstName = "Taxpayer"
+                    dobDdMmYyyy = unlockDob(state),
+                    firstName = state.taxpayerFullName.trim().substringBefore(' ')
                 )
 
                 val decryptedBytes = if (unlockRes.isSuccess) unlockRes.getOrNull()?.first ?: bytes else bytes
@@ -2196,10 +2269,12 @@ class ZeroTaxViewModel : ViewModel() {
                     val tracesRes = DeterministicTracesRegexParser.parseStandardTracesForm16(extractedText)
                     if (tracesRes.isSuccess) {
                         val parsed = tracesRes.getOrNull()!!
+                        val profTax = DeterministicTracesRegexParser.professionalTax(extractedText)
                         _uiState.update { current ->
                             current.copy(
                                 grossSalaryRupees = if (parsed.grossSalary > 0L) parsed.grossSalary else current.grossSalaryRupees,
                                 exemptAllowancesSec10 = if (parsed.exemptHra10_13A > 0L) parsed.exemptHra10_13A else current.exemptAllowancesSec10,
+                                professionalTaxSec16 = if (profTax > 0L) profTax else current.professionalTaxSec16,
                                 tdsDeposited26As = if (parsed.tdsReported > 0L) parsed.tdsReported else current.tdsDeposited26As,
                                 employerName = parsed.employerName.ifBlank { current.employerName },
                                 employerTan = parsed.employerTan.ifBlank { current.employerTan },
@@ -2210,8 +2285,12 @@ class ZeroTaxViewModel : ViewModel() {
                         }
                         recompute()
                         scheduleCloudSync()
+                        val from = parsed.employerName.ifBlank { "employer TAN ${parsed.employerTan}" }
                         kotlinx.coroutines.withContext(Dispatchers.Main) {
-                            onSuccess("Extracted Form 16: ₹${parsed.grossSalary} Gross, ₹${parsed.tdsReported} TDS from ${parsed.employerName}")
+                            onSuccess(
+                                "Imported Form 16 from $from: gross salary ${IndianCurrencyFormatter.formatRupees(parsed.grossSalary)}, " +
+                                    "TDS ${IndianCurrencyFormatter.formatRupees(parsed.tdsReported)}." + stillNeededNote()
+                            )
                         }
                         return@launch
                     }
@@ -2242,7 +2321,11 @@ class ZeroTaxViewModel : ViewModel() {
                 }
 
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    onSuccess("Document $fileName decrypted and archived in Vault.")
+                    if (extractedText.isBlank() && unlockRes.isFailure) {
+                        onError("$fileName is password protected and couldn't be opened. Add your date of birth on the filing screen, then try again.")
+                    } else {
+                        onError("$fileName wasn't recognised as Form 16 or Form 26AS, so nothing was imported.")
+                    }
                 }
             } catch (e: Exception) {
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
@@ -2252,7 +2335,14 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
-fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
+/** The date of birth the user gave, as ddmmyyyy for PDF passwords, or "" when they haven't given it. */
+    private fun unlockDob(state: ZeroTaxUiState): String {
+        val dob = state.returnDetails[ReturnDetailField.DATE_OF_BIRTH].orEmpty().trim()
+        return Regex("(\\d{4})-(\\d{2})-(\\d{2})").matchEntire(dob)?.destructured
+            ?.let { (y, m, d) -> d + m + y }.orEmpty()
+    }
+
+    fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
         val userMsg = ChatMessage(
             sender = ChatSender.USER,
             text = "Attached document: " + fileName
@@ -2267,8 +2357,8 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                 val unlockRes = unlocker.attemptUnlock(
                     pdfBytes = bytes,
                     pan = state.pan,
-                    dobDdMmYyyy = "01011990",
-                    firstName = "Taxpayer"
+                    dobDdMmYyyy = unlockDob(state),
+                    firstName = state.taxpayerFullName.trim().substringBefore(' ')
                 )
 
                 val decryptedBytes = if (unlockRes.isSuccess) unlockRes.getOrNull()?.first ?: bytes else bytes
@@ -2286,7 +2376,7 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                         citizenCategory = state.citizenCategory,
                         grossSalary = salary.grossSalary,
                         exemptHraAndAllowancesSec10 = salary.exemptHra10_13A,
-                        professionalTaxSec16iii = 2_500L,
+                        professionalTaxSec16iii = DeterministicTracesRegexParser.professionalTax(extractedText),
                         section80CInvestments = salary.sec80C,
                         section80DSelfAndFamily = salary.sec80D,
                         section80CCD1BSelfNps = salary.sec80CCD1B,
@@ -2304,7 +2394,13 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
 
                     val actionCard = CopilotActionCardData.WhatIfResult(result = simResult)
 
-                    val infoText = "I've successfully scanned and extracted your Form 16 from " + empName + " (TAN: " + empTan + ").\n\n" +
+                    val fromWhom = when {
+                        empName.isNotBlank() && empTan.isNotBlank() -> " from $empName (TAN: $empTan)"
+                        empName.isNotBlank() -> " from $empName"
+                        empTan.isNotBlank() -> " from the employer with TAN $empTan"
+                        else -> ""
+                    }
+                    val infoText = "I read your Form 16" + fromWhom + ".\n\n" +
                                    "• Gross Salary u/s 17(1): ₹" + grossFmt + "\n" +
                                    "• Chapter VI-A Deductions: ₹" + dedFmt + "\n" +
                                    "• TDS Deducted u/s 192: ₹" + tdsFmt + "\n\n" +
@@ -2321,7 +2417,9 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                 } else {
                     val fallbackReply = ChatMessage(
                         sender = ChatSender.BOT,
-                        text = "I received '" + fileName + "'. I've securely verified and encrypted it in your local vault. If this is a password-protected bank statement or non-standard payslip, you can also use our 'PDF Password Hub' from the menu or sync directly with the official ITD Portal.",
+                        text = "I couldn't read '" + fileName + "' as a Form 16, so nothing from it was added to your return. " +
+                            (if (unlockDob(state).isBlank()) "If it's password-protected, add your date of birth in the return details so I can open it, or " else "If it's a different document, ") +
+                            "you can use the 'PDF Password Hub' from the menu or sync with the official ITD Portal.",
                         quickReplies = listOf("Sync ITD Portal", "Open Password Hub", "Calculate My Tax")
                     )
                     _chatMessages.update { it + fallbackReply }

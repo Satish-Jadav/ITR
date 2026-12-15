@@ -55,6 +55,9 @@ data class ReturnProfile(
     val professionCode: String = "",
     val professionalReceiptsInCash: Long = 0L,
 
+    /** TDS other than salary, from Form 26AS. */
+    val otherTds: List<ReturnTdsCredit> = emptyList(),
+
     val selfAssessmentTaxPaidTotal: Long = 0L,
     val selfAssessmentChallans: List<ChallanEntry> = emptyList(),
 
@@ -65,6 +68,15 @@ data class ReturnProfile(
     /** Things ITR-1 and ITR-4 can't carry. */
     val hasOtherCapitalGains: Boolean = false,
     val hasForeignAssets: Boolean = false
+)
+
+/** One non-salary TDS line from Form 26AS; [section] as 26AS prints it, for example "194A". */
+data class ReturnTdsCredit(
+    val deductorName: String,
+    val tan: String,
+    val section: String,
+    val amountPaid: Long,
+    val tds: Long
 )
 
 data class HomeLoanDetails(
@@ -91,6 +103,19 @@ data class PrefilledReturn(
 }
 
 object OfficialReturnPrefill {
+
+    /** 26AS section to the code the ITR schema's TDSSection list uses. */
+    private val TDS_SECTION_CODES = mapOf(
+        "192A" to "192A", "193" to "193", "194" to "194", "194A" to "94A", "194B" to "94B", "194BA" to "94BA",
+        "194BB" to "4BB", "194C" to "94C", "194D" to "94D", "194DA" to "4DA", "194E" to "94E", "194EE" to "4EE",
+        "194F" to "4F", "194G" to "4G", "194H" to "4H", "194I(A)" to "4-IA", "194I(B)" to "4-IB", "194IA" to "4IA",
+        "194IB" to "4IB", "194IC" to "4IC", "194J(A)" to "94J-A", "194J(B)" to "94J-B", "194K" to "94K",
+        "194LA" to "4LA", "194LB" to "4LB", "194LBC" to "LBC", "194LD" to "4LD", "194M" to "94M", "194N" to "94N",
+        "194O" to "94O", "194P" to "94P", "194Q" to "94Q", "194R" to "94R", "194S" to "94S", "195" to "195"
+    )
+
+    /** The schema code for a 26AS section, or null when 26AS doesn't say which clause it is. */
+    fun tdsSectionCode(section26As: String): String? = TDS_SECTION_CODES[section26As.trim().uppercase().replace(" ", "")]
 
     fun formFor(p: ReturnProfile): OfficialForm = when {
         p.hasOtherCapitalGains || p.hasForeignAssets -> OfficialForm.NOT_SUPPORTED
@@ -154,6 +179,9 @@ object OfficialReturnPrefill {
         if (p.grossSalary > 0L && p.tdsOnSalary > 0L && (p.employerTan.isBlank() || p.employerName.isBlank())) {
             missing += "Employer name and TAN from Form 16"
         }
+        p.otherTds.filter { tdsSectionCode(it.section) == null }.forEach {
+            missing += "Which part of section ${it.section.ifBlank { "194" }} applies to the TDS from ${it.deductorName.ifBlank { it.tan }} (Form 26AS lists it)"
+        }
         if (p.selfAssessmentTaxPaidTotal > 0L && p.selfAssessmentChallans.isEmpty()) {
             missing += "BSR code, date and serial number of your tax payment challan"
         }
@@ -211,6 +239,11 @@ object OfficialReturnPrefill {
             tdsOnSalary = if (p.tdsOnSalary > 0L && p.employerTan.isNotBlank()) {
                 listOf(TdsOnSalaryEntry(p.employerTan.trim().uppercase(), p.employerName.trim(), p.grossSalary, p.tdsOnSalary))
             } else emptyList(),
+            tdsOtherThanSalary = p.otherTds.mapNotNull { t ->
+                tdsSectionCode(t.section)?.let { code ->
+                    TdsOtherEntry(t.tan.trim().uppercase(), t.deductorName.trim(), code, t.amountPaid, t.tds)
+                }
+            },
             selfAssessmentChallans = p.selfAssessmentChallans,
             bankAccounts = if (p.bankIfsc.isNotBlank() && p.bankAccountNo.isNotBlank()) {
                 listOf(RefundBankAccount(p.bankIfsc.trim().uppercase(), p.bankName.trim(), p.bankAccountNo.trim(), useForRefund = true))
