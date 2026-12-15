@@ -130,13 +130,16 @@ object DeterministicIndianTaxEngine {
         // Statutory Sec 87A Rebate: Strictly barred against Special Rate incomes (Sec 111A & 112A)
         val rebateThreshold87A = if (input.assessmentYearProfile == AssessmentYearProfile.AY_2026_27) 12_00_000L else NEW_REGIME_87A_THRESHOLD
         val maxRebate87A = if (input.assessmentYearProfile == AssessmentYearProfile.AY_2026_27) 60_000L else NEW_REGIME_87A_MAX_REBATE
-        val rebate87A = if (input.isResidentIndividual && normalTaxable288A <= rebateThreshold87A) {
+        // AY 2026-27: section 87A tests "total income", which includes income taxed at special
+        // rates (111A/112A). The rebate itself is never set off against that special-rate tax.
+        val incomeFor87ATest = if (input.assessmentYearProfile == AssessmentYearProfile.AY_2026_27) totalIncome288A else normalTaxable288A
+        val rebate87A = if (input.isResidentIndividual && incomeFor87ATest <= rebateThreshold87A) {
             min(baseNormalTax, maxRebate87A)
         } else 0L
 
         val normalTaxAfterRebate = max(0L, baseNormalTax - rebate87A)
-        val marginalRelief87A = if (input.isResidentIndividual && normalTaxable288A > rebateThreshold87A) {
-            val excessOverThreshold = normalTaxable288A - rebateThreshold87A
+        val marginalRelief87A = if (input.isResidentIndividual && incomeFor87ATest > rebateThreshold87A) {
+            val excessOverThreshold = incomeFor87ATest - rebateThreshold87A
             if (normalTaxAfterRebate > excessOverThreshold) normalTaxAfterRebate - excessOverThreshold else 0L
         } else 0L
 
@@ -228,12 +231,16 @@ object DeterministicIndianTaxEngine {
         val effectiveStcg = input.netTaxableStcg111ARupees - stcgAbsorbed
         unexhausted -= stcgAbsorbed
 
-        val rawLtcgAboveThreshold = max(0L, input.netTaxableLtcg112ARupees - 1_00_000L)
+        // Capital gains rates do not depend on the regime. For AY 2026-27 every transfer falls
+        // after 23 July 2024, so 111A is 20% and 112A is 12.5% above ₹1.25 lakh in both regimes.
+        val isAy2026 = input.assessmentYearProfile == AssessmentYearProfile.AY_2026_27
+        val ltcgExemption = if (isAy2026) SEC_112A_EXEMPT_THRESHOLD else 1_00_000L
+        val rawLtcgAboveThreshold = max(0L, input.netTaxableLtcg112ARupees - ltcgExemption)
         val ltcgAbsorbed = min(rawLtcgAboveThreshold, unexhausted)
         val effectiveLtcgAboveThreshold = rawLtcgAboveThreshold - ltcgAbsorbed
 
-        val stcgTax = (effectiveStcg * 0.15).roundToLong()
-        val ltcgTax = (effectiveLtcgAboveThreshold * 0.10).roundToLong()
+        val stcgTax = (effectiveStcg * (if (isAy2026) 0.20 else 0.15)).roundToLong()
+        val ltcgTax = (effectiveLtcgAboveThreshold * (if (isAy2026) 0.125 else 0.10)).roundToLong()
         val specialTax = stcgTax + ltcgTax
 
         val rebate87A = if (input.isResidentIndividual && totalIncome288A <= OLD_REGIME_87A_THRESHOLD) {
