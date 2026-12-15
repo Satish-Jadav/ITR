@@ -37,7 +37,20 @@ TEXT_SUFFIXES = {
     ".html", ".sh", ".bat", ".ps1", ".toml", ".txt", "",
 }
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml"}
-MAX_LINE = 1500  # longer lines are allowed only in lockfiles, docs and binaries
+MAX_LINE = 1500  # longer lines are allowed only in lockfiles, docs, binaries and official schemas
+# The CBDT's published ITR schemas hold long enum lists on one line. They are test data that is
+# parsed, never run, so long lines are allowed there as long as the file is valid JSON.
+OFFICIAL_SCHEMA_DIR = "core/tax-engine/src/test/resources/official-schemas/"
+
+
+def is_official_schema(path: str, text: str) -> bool:
+    if not (path.startswith(OFFICIAL_SCHEMA_DIR) and path.endswith(".json")):
+        return False
+    try:
+        json.loads(text)
+    except ValueError:
+        return False
+    return True
 
 
 def tracked_files() -> list[str]:
@@ -75,7 +88,7 @@ def main() -> int:
         text = data.decode("utf-8", "replace")
         # Markdown is never executed and its diagrams use wide spacing.
         is_doc = p.suffix.lower() in {".md", ".txt"}
-        long_ok = p.name in LOCKFILES or is_doc
+        long_ok = p.name in LOCKFILES or is_doc or is_official_schema(path, text)
         for number, line in enumerate(text.splitlines(), 1):
             if not is_doc and HIDDEN_WHITESPACE.search(line):
                 problems.append(f"{path}:{number}: code hidden after a long run of tabs or spaces")
