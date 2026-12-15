@@ -114,6 +114,8 @@ object ZeroTaxAuthSecurityManager {
     fun linkPanToActiveUser(pan: String) {
         val cleanPan = pan.trim().uppercase()
         val current = activeUserSession ?: return
+        // A PAN signs in only one account on this phone.
+        if (localUserRegistry.values.any { it.uid != current.uid && it.pan.equals(cleanPan, ignoreCase = true) }) return
         val existing = localUserRegistry[current.email]
         if (existing != null) {
             val updated = existing.copy(pan = cleanPan)
@@ -137,30 +139,22 @@ object ZeroTaxAuthSecurityManager {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
         }
 
-        // Look up by Email key or by PAN field across records
+        // Look up by Email key or by PAN field across records. An unknown PAN or email
+        // never creates an account here: that used to let anyone type any PAN with any
+        // password and be signed in as that taxpayer.
         val existing = localUserRegistry[loginId.lowercase()]
             ?: localUserRegistry.values.find { it.pan.equals(loginId, ignoreCase = true) }
-            ?: if (isPan) {
-                val cleanPan = loginId.uppercase()
-                val salt = java.util.UUID.randomUUID().toString()
-                val hash = hashPassword(passwordRaw, salt)
-                val newRecord = StoredUserRecord(
-                    uid = "usr_" + cleanPan.lowercase(),
-                    email = "${cleanPan.lowercase()}@zerotax.in",
-                    displayName = "Taxpayer $cleanPan",
-                    passwordHash = hash,
-                    salt = salt,
-                    authProvider = AuthProvider.EMAIL_PASSWORD,
-                    isVerified = true,
-                    pan = cleanPan
+            ?: return@withContext Result.failure(
+                IllegalArgumentException(
+                    if (isPan) "No account on this phone uses that PAN. Please sign up first."
+                    else "No account found for that email. Please sign up first."
                 )
-                persistUser(newRecord)
-                newRecord
-            } else {
-                return@withContext Result.failure(
-                    IllegalArgumentException("No account found for '$loginId'. Please sign up first.")
-                )
-            }
+            )
+        if (existing.authProvider != AuthProvider.EMAIL_PASSWORD || existing.passwordHash.isBlank()) {
+            return@withContext Result.failure(
+                IllegalArgumentException("This account signs in with Google. Please use Continue with Google.")
+            )
+        }
 
         val computedHash = hashPassword(passwordRaw, existing.salt)
         if (computedHash != existing.passwordHash) {
@@ -202,6 +196,14 @@ object ZeroTaxAuthSecurityManager {
         }
         if (passwordRaw.length < 6) {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
+        }
+
+        // Signing up again must not overwrite someone's account or claim their PAN.
+        if (localUserRegistry.containsKey(email)) {
+            return@withContext Result.failure(IllegalArgumentException("An account with this email already exists on this phone. Please sign in."))
+        }
+        if (!cleanPan.isNullOrBlank() && localUserRegistry.values.any { it.pan.equals(cleanPan, ignoreCase = true) }) {
+            return@withContext Result.failure(IllegalArgumentException("This PAN is already linked to an account on this phone. Please sign in."))
         }
 
         val salt = generateRandomSalt()

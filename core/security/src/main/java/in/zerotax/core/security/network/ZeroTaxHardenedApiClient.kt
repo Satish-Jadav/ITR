@@ -378,6 +378,46 @@ object ZeroTaxHardenedApiClient {
         return kp
     }
 
+    /** The key that signs DPoP proofs: the Keystore key, or the in-memory fallback. */
+    private fun resolveDpopKeyPair(): Pair<java.security.PrivateKey, ECPublicKey> {
+        val ks = runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }.getOrNull()
+        val entry = runCatching { ks?.getEntry(DPOP_KEY_ALIAS, null) as? KeyStore.PrivateKeyEntry }.getOrNull()
+        if (entry != null) {
+            return entry.privateKey to (entry.certificate.publicKey as ECPublicKey)
+        }
+        val kp = getOrCreateSoftwareFallbackKeyPair()
+        return kp.private to (kp.public as ECPublicKey)
+    }
+
+    /**
+     * RFC 7518 EC public JWK. Coordinates are always 32 bytes: BigInteger.toByteArray()
+     * drops leading zeros, which used to give a short x or y for about 1 key in 128.
+     */
+    internal fun ecPublicJwk(pubKey: ECPublicKey): Map<String, String> {
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        return mapOf(
+            "kty" to "EC",
+            "crv" to "P-256",
+            "x" to enc.encodeToString(fixed32(pubKey.w.affineX)),
+            "y" to enc.encodeToString(fixed32(pubKey.w.affineY)),
+        )
+    }
+
+    private fun fixed32(value: java.math.BigInteger): ByteArray {
+        val raw = value.toByteArray()
+        return when {
+            raw.size == 32 -> raw
+            raw.size > 32 -> raw.copyOfRange(raw.size - 32, raw.size)
+            else -> ByteArray(32 - raw.size) + raw
+        }
+    }
+
+    /** Public JWK of the DPoP signing key, sent once at sign-in so the server can bind tokens to it. */
+    fun currentDpopPublicJwk(): Map<String, String>? {
+        ensureHardwareDpopKeyExists()
+        return runCatching { ecPublicJwk(resolveDpopKeyPair().second) }.getOrNull()
+    }
+
     private fun buildHardwareSignedDpopProof(
         httpMethod: String,
         fullUrl: String,
@@ -386,29 +426,13 @@ object ZeroTaxHardenedApiClient {
         accessToken: String?
     ): String {
         return try {
-            val ks = runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }.getOrNull()
-            val entry = ks?.getEntry(DPOP_KEY_ALIAS, null) as? KeyStore.PrivateKeyEntry
-
-            val privateKey: java.security.PrivateKey
-            val pubKey: ECPublicKey
-
-            if (entry != null) {
-                privateKey = entry.privateKey
-                pubKey = entry.certificate.publicKey as ECPublicKey
-            } else {
-                val kp = getOrCreateSoftwareFallbackKeyPair()
-                privateKey = kp.private
-                pubKey = kp.public as ECPublicKey
-            }
-
-            val xCoord = pubKey.w.affineX.toByteArray().takeLast(32).toByteArray()
-            val yCoord = pubKey.w.affineY.toByteArray().takeLast(32).toByteArray()
-
+            val (privateKey, pubKey) = resolveDpopKeyPair()
+            val jwk = ecPublicJwk(pubKey)
             val jwkJson = JSONObject().apply {
-                put("kty", "EC")
-                put("crv", "P-256")
-                put("x", Base64.getUrlEncoder().withoutPadding().encodeToString(xCoord))
-                put("y", Base64.getUrlEncoder().withoutPadding().encodeToString(yCoord))
+                put("kty", jwk.getValue("kty"))
+                put("crv", jwk.getValue("crv"))
+                put("x", jwk.getValue("x"))
+                put("y", jwk.getValue("y"))
             }
 
             val headerJson = JSONObject().apply {
@@ -437,12 +461,30 @@ object ZeroTaxHardenedApiClient {
                 initSign(privateKey)
                 update(signingInput.toByteArray(StandardCharsets.US_ASCII))
             }
-            val signature = signer.sign()
+            // JWS ES256 wants the raw 64-byte R||S form; Java returns ASN.1 DER.
+            val signature = derToJoseEs256(signer.sign())
             val b64Sig = Base64.getUrlEncoder().withoutPadding().encodeToString(signature)
 
             "$signingInput.$b64Sig"
         } catch (_: Exception) {
             "dpop_proof_fallback"
         }
+    }
+
+    /** Converts an ASN.1 DER ECDSA signature (SEQUENCE of two INTEGERs) to the 64-byte R||S form used by JWS. */
+    internal fun derToJoseEs256(der: ByteArray): ByteArray {
+        require(der.size >= 8 && der[0] == 0x30.toByte()) { "Not a DER ECDSA signature" }
+        var offset = 2
+        if (der[1].toInt() and 0x80 != 0) offset = 2 + (der[1].toInt() and 0x7f)
+        fun readInt(): ByteArray {
+            require(der[offset] == 0x02.toByte()) { "Bad DER integer" }
+            val len = der[offset + 1].toInt() and 0xff
+            val value = der.copyOfRange(offset + 2, offset + 2 + len)
+            offset += 2 + len
+            return value
+        }
+        val r = readInt()
+        val s = readInt()
+        return fixed32(java.math.BigInteger(1, r)) + fixed32(java.math.BigInteger(1, s))
     }
 }

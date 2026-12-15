@@ -201,6 +201,9 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
+    // Play Integrity: the API only issues tokens to a genuine app on a genuine device
+    implementation("com.google.android.play:integrity:1.4.0")
+
     // ML Kit Official Document Scanner (Unbundled, Play Services powered — zero local ML model bloat)
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
 

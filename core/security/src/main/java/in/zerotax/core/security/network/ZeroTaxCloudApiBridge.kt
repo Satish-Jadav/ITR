@@ -22,11 +22,17 @@ object ZeroTaxCloudApiBridge {
 
     private const val TAG = "ZeroTaxCloudApiBridge"
 
-    @Volatile
-    var activeAccessToken: String? = null
-
-    @Volatile
-    var activeRefreshToken: String? = null
+    /**
+     * The API access token, issued by the server at Google sign-in and refreshed by
+     * [ZeroTaxApiSessionManager]. Null when this phone has no API session. Setting it
+     * to null ends the session on this phone; any other value is ignored, because the
+     * app must not invent tokens.
+     */
+    var activeAccessToken: String?
+        get() = ZeroTaxApiSessionManager.currentAccessToken()
+        set(value) {
+            if (value == null) ZeroTaxApiSessionManager.forgetLocally()
+        }
 
     // High-speed client-side in-memory TTL response cache (reduces API load by up to 90%)
     private val clientCache = mutableMapOf<String, Pair<Long, JSONObject>>()
@@ -56,7 +62,7 @@ object ZeroTaxCloudApiBridge {
     val okHttpClient: okhttp3.OkHttpClient
         get() {
             return _okHttpClient ?: synchronized(this) {
-                _okHttpClient ?: ZeroTaxHardenedApiClient.createHardenedOkHttpClient { activeAccessToken }.also { _okHttpClient = it }
+                _okHttpClient ?: ZeroTaxHardenedApiClient.createHardenedOkHttpClient { ZeroTaxApiSessionManager.currentAccessToken() }.also { _okHttpClient = it }
             }
         }
 
@@ -350,8 +356,7 @@ object ZeroTaxCloudApiBridge {
             okHttpClient.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
-                    activeAccessToken = null
-                    activeRefreshToken = null
+                    ZeroTaxApiSessionManager.forgetLocally()
                     ZeroTaxLogger.i(TAG, "shredCloudAccount succeeded; tokens cleared")
                     JSONObject(bodyStr)
                 } else {

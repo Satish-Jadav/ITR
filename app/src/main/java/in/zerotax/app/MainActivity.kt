@@ -26,6 +26,8 @@ import `in`.zerotax.app.viewmodel.ZeroTaxViewModel
 import `in`.zerotax.core.database.SqlCipherHardwareVaultBuilder
 import `in`.zerotax.core.model.AuthSessionState
 import `in`.zerotax.core.security.ZeroTaxAuthSecurityManager
+import `in`.zerotax.core.security.network.ZeroTaxApiSessionManager
+import `in`.zerotax.app.security.PlayIntegrityTokenProvider
 import `in`.zerotax.feature.portalbridge.ItdTransactionFetcher
 
 class MainActivity : FragmentActivity() {
@@ -33,6 +35,11 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         ZeroTaxAuthSecurityManager.init(applicationContext)
+        ZeroTaxApiSessionManager.init(applicationContext)
+        if (ZeroTaxApiSessionManager.integrityTokenProvider == null) {
+            ZeroTaxApiSessionManager.integrityTokenProvider =
+                runCatching { PlayIntegrityTokenProvider(applicationContext) }.getOrNull()
+        }
 
         runCatching {
             ItdTransactionFetcher.databaseInstance =
