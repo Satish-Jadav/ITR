@@ -331,11 +331,11 @@ fun ZeroTaxFourTapSpineScaffold(
                             text = uiState.currentTap!!.title,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = EnterpriseTeal700
+                                color = if (isSystemInDarkTheme()) SageMintLight else ForestGreenPrimary
                             )
                         )
 
-                        StatutoryBadge(text = "AY ${uiState.assessmentYear}", tone = BadgeTone.STATUTORY)
+                        StatutoryBadge(text = "AY ${uiState.assessmentYear}", tone = BadgeTone.SUCCESS)
                     }
                 }
             } else {
@@ -355,12 +355,7 @@ fun ZeroTaxFourTapSpineScaffold(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
                 color = if (isDarkNav) Slate950 else PureWhite,
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = androidx.compose.foundation.BorderStroke(
-                    0.5.dp,
-                    if (isDarkNav) Slate800 else Color(0xFFE5EAE7)
-                )
+                border = androidx.compose.foundation.BorderStroke(1.dp, zeroTaxDividerColor())
             ) {
                 Row(
                     modifier = Modifier
@@ -378,8 +373,8 @@ fun ZeroTaxFourTapSpineScaffold(
 
                     icons.forEach { (tab, icon, label) ->
                         val isSelected = uiState.selectedWorkspaceTab == tab
-                        val activePillColor = if (isDarkNav) Slate800 else Color(0xFFDEE5F5)
-                        val iconColor = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate500 else Slate400)
+                        val activePillColor = if (isDarkNav) Slate800 else NavPillActive
+                        val iconColor = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate400 else Slate600)
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -411,9 +406,10 @@ fun ZeroTaxFourTapSpineScaffold(
                             Text(
                                 text = label,
                                 style = TextStyle(
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate500 else Slate500)
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate400 else Slate600)
                                 )
                             )
                         }
