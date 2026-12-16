@@ -1260,7 +1260,7 @@ private fun BankReadyStatementView(
                                 Text("Tamper-Evident SHA-256 System Seal", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                             }
                             Text(
-                                text = "Verified via ZeroTax Cloud Engine. Accepted for SBI, HDFC, ICICI Home Loan & Visa Proof.",
+                                text = "Prepared by ZeroTax from your own figures. It isn't issued by the Income Tax Department, so a bank or embassy may ask for your ITR-V or Form 16 instead.",
                                 style = TextStyle(fontSize = 10.sp, color = Slate600)
                             )
                         }

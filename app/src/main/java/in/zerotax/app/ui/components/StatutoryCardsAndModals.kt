@@ -1412,7 +1412,7 @@ fun Section87AMarginalReliefExplainerCard(
     finalTaxBeforeCess: Long,
     modifier: Modifier = Modifier
 ) {
-    val excessOver7Lakh = (taxableIncome - 7_00_000L).coerceAtLeast(0L)
+    val excessOver12Lakh = (taxableIncome - 12_00_000L).coerceAtLeast(0L)
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -1446,7 +1446,7 @@ fun Section87AMarginalReliefExplainerCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Under the proviso to Section 87A (New Regime), the tax payable on income exceeding ₹7,00,000 cannot exceed the excess income itself (₹${Rupee.formatInr(excessOver7Lakh)}).",
+                text = "Under the proviso to Section 87A (New Regime), the tax payable on income exceeding ₹12,00,000 cannot exceed the excess income itself (₹${Rupee.formatInr(excessOver12Lakh)}).",
                 style = MaterialTheme.typography.bodySmall,
                 color = Slate800
             )

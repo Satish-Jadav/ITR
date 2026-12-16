@@ -27,16 +27,15 @@ import `in`.zerotax.app.ui.components.ZeroTaxPrimaryButton
 import `in`.zerotax.app.ui.navigation.OnboardingTap
 import `in`.zerotax.app.ui.theme.*
 import `in`.zerotax.core.model.IngestionStreamItem
+import `in`.zerotax.core.model.IngestionStreamStatus
 
 /**
  * Screen 3: Data Ingestion & Hydration Radar (Figma 4:380)
  * Exact match to Figma frame:
  * - Stepper: Step 1 active (1. Ingestion -> 2. Compute -> 3. Audit -> 4. File)
  * - Screen introduction: "Your financial picture, unified."
- * - Ingestion Card 1: Account Aggregator (AA) - Reserve Bank Account Aggregator [CONNECTED]
- *   HDFC ••4812, ICICI ••9021, SBI + "142 Interest credits & dividends detected"
- * - Ingestion Card 2: AIS & TIS Official Sync - Annual Information Statement [SYNCED]
- *   Salaries ₹18.5L • Securities ₹4.2L • High-value cash ₹0 + [✓ 100% matched with 26AS tax credits]
+ * - One card per import stream (ITD pre-fill, 26AS, AIS and the plan-specific streams),
+ *   with the status and details each stream really returned
  * - Bottom Sticky CTA: "Generate Unified Pre-Filing Dossier"
  */
 @Composable
@@ -83,246 +82,17 @@ fun AutomatedIngestionRadarView(
             onStepClick = {}
         )
 
-        // 3. Ingestion Card 1: Account Aggregator Connection (Figma 4:992)
-        Card(
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Header Row: AA Icon + Title + Status Pill
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isDark) Slate800 else SageMintPill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccountBalance,
-                                contentDescription = "Bank",
-                                tint = ForestGreenPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Account Aggregator",
-                                style = TextStyle(
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) PureWhite else Slate900
-                                )
-                            )
-                            Text(
-                                text = "Reserve Bank of India Regulated Entity",
-                                style = TextStyle(
-                                    fontSize = 11.sp,
-                                    color = if (isDark) Slate400 else Slate600
-                                )
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SageMintPill)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "CONNECTED",
-                            style = TextStyle(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ForestGreenPrimary
-                            )
-                        )
-                    }
-                }
-
-                // Bank Pills Row (HDFC, ICICI, SBI)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("HDFC ••4812", "ICICI ••9021", "SBI").forEach { bank ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isDark) Slate800 else CanvasWarm)
-                                .border(0.5.dp, if (isDark) Slate700 else Slate300, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = bank,
-                                style = TextStyle(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isDark) PureWhite else Slate800
-                                )
-                            )
-                        }
-                    }
-                }
-
-                // Detected Transactions Text
-                Text(
-                    text = "✓ 142 Interest credits & dividends detected",
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ForestGreenPrimary
-                    )
-                )
-            }
+        // 3. One card per import stream, showing what each source actually returned.
+        //    (This used to be a fixed design mock with sample banks and amounts.)
+        if (streams.isEmpty()) {
+            Text(
+                text = if (isIngesting) "Starting your imports..." else "No imports have run yet.",
+                style = TextStyle(fontSize = 13.sp, color = if (isDark) Slate400 else Slate600)
+            )
         }
-
-        // 4. Ingestion Card 2: AIS and TIS Sync (Figma 4:1007)
-        Card(
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Header Row: AIS Shield Icon + Title + Status Pill
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isDark) Slate800 else SageMintPill),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Security,
-                                contentDescription = "AIS",
-                                tint = ForestGreenPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Annual Information Statement",
-                                style = TextStyle(
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) PureWhite else Slate900
-                                )
-                            )
-                            Text(
-                                text = "Direct sync with Income Tax e-Filing 2.0",
-                                style = TextStyle(
-                                    fontSize = 11.sp,
-                                    color = if (isDark) Slate400 else Slate600
-                                )
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SageMintPill)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "SYNCED",
-                            style = TextStyle(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ForestGreenPrimary
-                            )
-                        )
-                    }
-                }
-
-                // Breakdown 3-column metric row: Salaries, Securities, High-value cash
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("Salaries", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
-                        Spacer(Modifier.height(2.dp))
-                        Text("₹18.5L", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
-                    }
-                    Column {
-                        Text("Securities", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
-                        Spacer(Modifier.height(2.dp))
-                        Text("₹4.2L", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
-                    }
-                    Column {
-                        Text("High-value cash", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
-                        Spacer(Modifier.height(2.dp))
-                        Text("₹0", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
-                    }
-                }
-
-                // Matched 26AS Pill Banner
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SageMintPill,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = ForestGreenPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "100% matched with 26AS tax credits",
-                            style = TextStyle(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ForestGreenPrimary
-                            )
-                        )
-                    }
-                }
-            }
+        streams.forEach { stream ->
+            IngestionStreamCard(stream = stream, isDark = isDark)
         }
-
         Spacer(Modifier.height(6.dp))
 
         // 5. Reassurance & Primary CTA Button (Figma 4:1022 & 4:1023)
@@ -346,5 +116,56 @@ fun AutomatedIngestionRadarView(
         )
 
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+
+@Composable
+private fun IngestionStreamCard(stream: IngestionStreamItem, isDark: Boolean) {
+    val (statusText, statusColor) = when (stream.status) {
+        IngestionStreamStatus.SUCCESS -> stream.badgeText.ifBlank { "Done" } to ForestGreenPrimary
+        IngestionStreamStatus.IN_PROGRESS -> "Working" to (if (isDark) Slate400 else Slate600)
+        IngestionStreamStatus.IDLE -> "Waiting" to (if (isDark) Slate400 else Slate600)
+        IngestionStreamStatus.SKIPPED -> "Skipped" to (if (isDark) Slate400 else Slate600)
+        IngestionStreamStatus.FAILED -> "Failed" to Color(0xFFB91C1C)
+    }
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = CardDefaults.outlinedCardBorder().copy(
+            width = 1.dp,
+            brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stream.title,
+                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900),
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = statusText,
+                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
+                )
+            }
+            Text(
+                text = stream.subtitle,
+                style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600)
+            )
+            if (stream.details.isNotBlank()) {
+                Text(
+                    text = stream.details,
+                    style = TextStyle(fontSize = 12.sp, color = if (isDark) PureWhite else Slate800)
+                )
+            }
+        }
     }
 }

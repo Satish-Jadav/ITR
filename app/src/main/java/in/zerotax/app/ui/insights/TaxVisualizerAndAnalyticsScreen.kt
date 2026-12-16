@@ -133,7 +133,9 @@ private fun IncomeFlowVisualizerView(
     tdsClaimed: Long
 ) {
     val standardDeduction = 75_000L
-    val chapterViaDeductions = 1_50_000L // e.g. 80C/80D/NPS
+    // This view follows the new regime, which allows no 80C, 80D or 80CCD(1B) deductions.
+    // It used to subtract a sample ₹1.5 lakh here.
+    val chapterViaDeductions = 0L
     val netTaxableIncome = max(0L, grossSalary - standardDeduction - chapterViaDeductions)
     val refundDue = max(0L, tdsClaimed - taxLiability)
 
@@ -184,7 +186,7 @@ private fun IncomeFlowVisualizerView(
                 amount = -chapterViaDeductions,
                 percentageOfGross = ((chapterViaDeductions.toFloat() / grossSalary.toFloat()) * 100).toInt(),
                 color = IndigoStatutory,
-                description = "Section 80C, 80D, 80CCD(1B) NPS, and Section 24(b) interest"
+                description = "None under the new regime: 80C, 80D and 80CCD(1B) aren't allowed"
             )
 
             // Step 4: Net Taxable Income
@@ -216,11 +218,13 @@ private fun IncomeFlowVisualizerView(
                 isHighlighted = true
             )
 
-            // Section 87A Marginal Relief Explainer if in the relief corridor (₹7.0L to ₹7.277L)
-            if (netTaxableIncome in 7_00_001L..7_27_777L) {
+            // Section 87A marginal relief for AY 2026-27 (new regime): the rebate covers income up to
+            // ₹12 lakh, and just above it the tax can't exceed the income over ₹12 lakh.
+            // Tax at ₹12 lakh is ₹60,000; above it the slab is 15%, so relief ends near ₹12,70,588.
+            if (netTaxableIncome in 12_00_001L..12_70_588L) {
                 Spacer(Modifier.height(12.dp))
-                val excess: Long = netTaxableIncome - 7_00_000L
-                val rawTax: Long = 25_000L + (excess * 10L / 100L)
+                val excess: Long = netTaxableIncome - 12_00_000L
+                val rawTax: Long = 60_000L + (excess * 15L / 100L)
                 val relief: Long = rawTax - excess
                 Section87AMarginalReliefExplainerCard(
                     taxableIncome = netTaxableIncome,
@@ -240,7 +244,7 @@ private fun IncomeFlowVisualizerView(
                 border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("New Regime Progressive Tax Slabs (Budget 2024 AY 2026-27):", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                    Text("New Regime Tax Slabs (Budget 2025, AY 2026-27):", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(8.dp))
                     TaxBracketRow("₹0 to ₹4,00,000", "0% (Nil)", true)
                     TaxBracketRow("₹4,00,001 to ₹8,00,000", "5%", true)

@@ -116,6 +116,13 @@ fun ThinkLikeACaAdvisorView(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                Text(
+                    text = "These ideas use your salary and TDS, plus sample assumptions: a home loan with ₹2 lakh interest, ₹3 lakh rent a year, parents over 60, ₹18,000 of other interest and employer NPS. Skip any idea that doesn't fit you.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate600
+                )
+            }
             // HERO CARD: Current vs CA Optimized Outcome
             item {
                 Card(

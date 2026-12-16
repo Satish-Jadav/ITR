@@ -41,11 +41,11 @@ import kotlinx.coroutines.launch
 fun CaAuditorPortalScreen(
     caProfile: CaProfile = CaProfile(
         membershipNumber = "ICAI-MEMBER",
-        caName = "Chartered Accountant (ICAI Verified)",
-        firmRegistrationNumber = "UNREGISTERED",
+        caName = "Chartered Accountant",
+        firmRegistrationNumber = null,
         email = "",
         phone = "",
-        isIcaiVerified = true,
+        isIcaiVerified = false,
         activeClientsCount = 0
     ),
     clientReturn: ClientPairingSession? = null,
@@ -80,7 +80,9 @@ fun CaAuditorPortalScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                             )
                             Spacer(Modifier.width(6.dp))
-                            StatutoryBadge(text = "ICAI Verified", tone = BadgeTone.SUCCESS)
+                            if (caProfile.isIcaiVerified) {
+                                StatutoryBadge(text = "ICAI Verified", tone = BadgeTone.SUCCESS)
+                            }
                         }
                         Text(
                             text = "M.No: ${caProfile.membershipNumber}",
@@ -262,7 +264,7 @@ fun CaAuditorPortalScreen(
                             val result = ZeroTaxCloudApiBridge.fetchCaSharedDossier(cleanedCode)
                             result.fold(
                                 onSuccess = { dossierJson ->
-                                    val clientPan = dossierJson.optString("clientPan", "AAAPA${cleanedCode.takeLast(4)}A")
+                                    val clientPan = dossierJson.optString("clientPan", "")
                                     val clientName = dossierJson.optString("clientName", "Assessee ($cleanedCode)")
                                     val turnover = dossierJson.optLong("grossTurnoverOrIncome", 0L)
                                     val form = dossierJson.optString("itrForm", "ITR-3")
