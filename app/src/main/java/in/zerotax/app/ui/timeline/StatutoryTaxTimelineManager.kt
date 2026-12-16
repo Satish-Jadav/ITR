@@ -183,10 +183,10 @@ fun StatutoryTimelineBanner(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable { showReminderModal = true },
-        shape = RoundedCornerShape(16.dp),
+        shape = ZeroTaxCardShape,
         color = if (isDark) Slate850 else PureWhite,
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isDark) Slate700 else Slate300),
-        shadowElevation = 1.dp
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Slate700 else Slate300),
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -220,7 +220,7 @@ fun StatutoryTimelineBanner(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Due Date: July 31, 2026",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDark) PureWhite else Slate900
@@ -229,7 +229,7 @@ fun StatutoryTimelineBanner(
                     }
                     Text(
                         text = "Filing window open • Section 139(1)",
-                        style = TextStyle(
+                        style = TextStyle(fontFamily = InterFontFamily,
                             color = Slate500,
                             fontSize = 11.sp
                         )
@@ -248,7 +248,7 @@ fun StatutoryTimelineBanner(
                 ) {
                     Text(
                         text = "$daysLeft Days Left",
-                        style = TextStyle(
+                        style = TextStyle(fontFamily = InterFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (daysLeft <= 15) AmberPillText else ForestGreenPrimary

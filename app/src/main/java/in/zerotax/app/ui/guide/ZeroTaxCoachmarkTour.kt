@@ -78,7 +78,7 @@ fun ZeroTaxCoachmarkPopup(
         modifier = modifier
             .fillMaxWidth()
             .shadow(8.dp, RoundedCornerShape(12.dp)),
-        shape = RoundedCornerShape(12.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = Slate900),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, EnterpriseTeal400)
     ) {
@@ -198,7 +198,7 @@ fun ZeroTaxCoachmarkPopup(
                     if (currentStep.stepNumber > 1) {
                         OutlinedButton(
                             onClick = onPrevious,
-                            shape = RoundedCornerShape(6.dp),
+                            shape = ZeroTaxButtonShape,
                             border = androidx.compose.foundation.BorderStroke(1.dp, Slate600),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.height(32.dp)
@@ -211,7 +211,7 @@ fun ZeroTaxCoachmarkPopup(
 
                     Button(
                         onClick = onNext,
-                        shape = RoundedCornerShape(6.dp),
+                        shape = ZeroTaxButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         modifier = Modifier.height(32.dp)

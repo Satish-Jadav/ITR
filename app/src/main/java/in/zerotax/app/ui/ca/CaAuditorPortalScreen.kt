@@ -98,7 +98,7 @@ fun CaAuditorPortalScreen(
                     Button(
                         onClick = { showPairClientDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = ZeroTaxButtonShape,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,7 +124,7 @@ fun CaAuditorPortalScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
                 ) {
@@ -240,7 +240,7 @@ fun CaAuditorPortalScreen(
                 label = { Text("6-Digit Client Code (e.g., ZT-9481)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                textStyle = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             )
             if (pairingErrorMessage != null) {
                 Spacer(Modifier.height(6.dp))
@@ -334,7 +334,7 @@ private fun MetricSummaryBox(
         Column(modifier = Modifier.padding(10.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp))
             Spacer(Modifier.height(4.dp))
-            Text(value, style = TextStyle(fontWeight = FontWeight.Bold, color = valueColor, fontSize = 16.sp))
+            Text(value, style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = valueColor, fontSize = 16.sp))
         }
     }
 }
@@ -346,7 +346,7 @@ private fun ClientAuditRosterCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
     ) {
@@ -358,7 +358,7 @@ private fun ClientAuditRosterCard(
             ) {
                 Column {
                     Text(client.clientName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
-                    Text("PAN: ${client.clientPan} • Form: ${client.itrForm}", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("PAN: ${client.clientPan} • Form: ${client.itrForm}", style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
                 val (badgeTone: BadgeTone, statusText: String) = when (client.auditStatus) {
                     ClientAuditStatus.APPROVED_SIGNED_OFF -> Pair(BadgeTone.SUCCESS, "Signed Off")
@@ -375,7 +375,7 @@ private fun ClientAuditRosterCard(
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -384,14 +384,14 @@ private fun ClientAuditRosterCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Gross Turnover / Total Receipts", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        Text(Rupee(client.grossTurnoverOrIncome).toIndianFormattedString(), style = TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp))
+                        Text("Gross Turnover / Total Receipts", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(Rupee(client.grossTurnoverOrIncome).toIndianFormattedString(), style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(if (client.isRefund) "Net Refund Due" else "Net Tax Payable", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(if (client.isRefund) "Net Refund Due" else "Net Tax Payable", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
                         Text(
                             Rupee(client.taxPayableOrRefund).toIndianFormattedString(),
-                            style = TextStyle(fontWeight = FontWeight.Bold, color = if (client.isRefund) EmeraldSuccess else CrimsonDanger, fontSize = 13.sp)
+                            style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = if (client.isRefund) EmeraldSuccess else CrimsonDanger, fontSize = 13.sp)
                         )
                     }
                 }
@@ -411,7 +411,7 @@ private fun ClientAuditRosterCard(
                 Button(
                     onClick = onReviewClick,
                     colors = ButtonDefaults.buttonColors(containerColor = if (client.auditStatus == ClientAuditStatus.APPROVED_SIGNED_OFF) Slate700 else EnterpriseTeal600),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = ZeroTaxButtonShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -457,7 +457,7 @@ private fun CaAuditReviewModal(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text("Statutory Audit Review & Sign-Off", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                    Text("${client.clientName} • PAN: ${client.clientPan}", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("${client.clientName} • PAN: ${client.clientPan}", style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
             IconButton(onClick = onDismiss) {
@@ -475,20 +475,20 @@ private fun CaAuditReviewModal(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Audit Scope:", style = TextStyle(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Text(client.auditType.title, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                    Text("Audit Scope:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text(client.auditType.title, style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Turnover Verified:", style = TextStyle(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Text("₹${"%,d".format(client.grossTurnoverOrIncome)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                    Text("Turnover Verified:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("₹${"%,d".format(client.grossTurnoverOrIncome)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Assessment Year:", style = TextStyle(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Text("AY 2026-27", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                    Text("Assessment Year:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("AY 2026-27", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Auditor M.No:", style = TextStyle(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                    Text(caProfile.membershipNumber, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
+                    Text("Auditor M.No:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text(caProfile.membershipNumber, style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
                 }
             }
         }
@@ -501,7 +501,7 @@ private fun CaAuditReviewModal(
             value = auditObservationsText,
             onValueChange = { auditObservationsText = it },
             modifier = Modifier.fillMaxWidth().height(90.dp),
-            textStyle = TextStyle(fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+            textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
         )
 
         Spacer(Modifier.height(12.dp))
@@ -515,7 +515,7 @@ private fun CaAuditReviewModal(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = draftUdin.isNotBlank() && !Regex("""^\d{8}[A-Z0-9]{10}$""").matches(draftUdin),
-            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = EnterpriseTeal700)
+            textStyle = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = EnterpriseTeal700)
         )
         if (draftUdin.isNotBlank() && !Regex("""^\d{8}[A-Z0-9]{10}$""").matches(draftUdin)) {
             Spacer(Modifier.height(4.dp))

@@ -61,11 +61,11 @@ fun ZeroKnowledgeTrustShieldModal(
                 Column {
                     Text(
                         "End-to-End Encrypted",
-                        style = TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+                        style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
                     )
                     Text(
                         "WhatsApp-Grade Zero-Knowledge Privacy Guarantee",
-                        style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             }
@@ -99,7 +99,7 @@ fun ZeroKnowledgeTrustShieldModal(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 "What ZeroTax Cloud Servers Can See: ZERO UNENCRYPTED DATA",
-                                style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isSystemInDarkTheme()) Color(0xFF6EE7B7) else EmeraldDark)
+                                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isSystemInDarkTheme()) SageMintLight else EmeraldDark)
                             )
                         }
                         Spacer(Modifier.height(4.dp))
@@ -107,7 +107,7 @@ fun ZeroKnowledgeTrustShieldModal(
                             text = "• All financial numbers, salary, bank accounts, and PAN are AES-256-GCM encrypted locally before cloud backup.\n" +
                                    "• Zero telemetry or third-party behavioral ad trackers.\n" +
                                    "• Zero unencrypted remote server databases storing your tax draft.",
-                            style = TextStyle(fontSize = 11.sp, color = if (isSystemInDarkTheme()) Slate200 else Slate700, lineHeight = 16.sp)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isSystemInDarkTheme()) Slate200 else Slate700, lineHeight = 16.sp)
                         )
                     }
                 }
@@ -125,7 +125,7 @@ fun ZeroKnowledgeTrustShieldModal(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 "Protected by Hardware KeyStore & Cloud Vault",
-                                style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isSystemInDarkTheme()) EnterpriseTeal200 else EnterpriseTeal900)
+                                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isSystemInDarkTheme()) EnterpriseTeal200 else EnterpriseTeal900)
                             )
                         }
                         Spacer(Modifier.height(4.dp))
@@ -134,7 +134,7 @@ fun ZeroKnowledgeTrustShieldModal(
                                    "• Form 16, Bank Interest, AIS/26AS tax credits\n" +
                                    "• Encrypted under AES-256-GCM via Android StrongBox KeyStore\n" +
                                    "• Protected by device biometric signature (Fingerprint / Face ID).",
-                            style = TextStyle(fontSize = 11.sp, color = if (isSystemInDarkTheme()) Slate200 else Slate700, lineHeight = 16.sp)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isSystemInDarkTheme()) Slate200 else Slate700, lineHeight = 16.sp)
                         )
                     }
                 }
@@ -152,13 +152,13 @@ fun ZeroKnowledgeTrustShieldModal(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 "When Sharing with Your CA",
-                                style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "A single-use 6-digit pairing code securely encrypts your audit dossier. Only your designated CA can decrypt it for review and sign-off.",
-                            style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
                         )
                     }
                 }
@@ -181,7 +181,7 @@ fun ZeroKnowledgeTrustShieldModal(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "I acknowledge that my financial returns are computed locally with end-to-end encrypted cloud backup, and ZeroTax does not store unencrypted tax records.",
-                            style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, lineHeight = 14.sp)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, lineHeight = 14.sp)
                         )
                     }
                 }
@@ -211,7 +211,7 @@ fun ZeroKnowledgeTrustBadge(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = ZeroTaxCardShape,
         color = EnterpriseTeal50,
         border = androidx.compose.foundation.BorderStroke(1.dp, EnterpriseTeal200),
         modifier = modifier.clickable(onClick = onClick)
@@ -222,7 +222,7 @@ fun ZeroKnowledgeTrustBadge(
         ) {
             Icon(Icons.Default.Security, contentDescription = null, tint = EnterpriseTeal700, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Zero-Knowledge Local + Cloud", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900))
+            Text("Zero-Knowledge Local + Cloud", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900))
         }
     }
 }

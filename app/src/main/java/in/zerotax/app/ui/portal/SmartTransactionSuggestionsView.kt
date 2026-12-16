@@ -136,7 +136,7 @@ fun SmartTransactionSuggestionsView(
                 actions = {
                     OutlinedButton(
                         onClick = { showForm60Dialog = true },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = ZeroTaxButtonShape,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
@@ -176,7 +176,7 @@ fun SmartTransactionSuggestionsView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 12.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = ZeroTaxCardShape,
                         color = if (isDark) Slate850 else PureWhite,
                         border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Slate700 else Slate200),
                         shadowElevation = if (isDark) 0.dp else 2.dp
@@ -221,21 +221,21 @@ fun SmartTransactionSuggestionsView(
                                     Text("Total Gross Income", style = MaterialTheme.typography.labelSmall, color = Slate400)
                                     Text(
                                         text = Rupee(totalGross).toString(),
-                                        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (isDark) PureWhite else Slate900)
+                                        style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (isDark) PureWhite else Slate900)
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("TDS Withheld (26AS)", style = MaterialTheme.typography.labelSmall, color = Slate400)
                                     Text(
                                         text = Rupee(totalTds).toString(),
-                                        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess)
+                                        style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess)
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text("Defects Detected", style = MaterialTheme.typography.labelSmall, color = Slate400)
                                     Text(
                                         text = "0 Category-A",
-                                        style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 13.sp, color = EmeraldSuccess)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = EmeraldSuccess)
                                     )
                                 }
                             }
@@ -249,9 +249,9 @@ fun SmartTransactionSuggestionsView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 12.dp),
-                            shape = RoundedCornerShape(4.dp),
+                            shape = ZeroTaxCardShape,
                             colors = CardDefaults.cardColors(containerColor = EmeraldSuccessBg),
-                            border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
+                            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -315,9 +315,9 @@ fun SmartTransactionSuggestionsView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50),
-                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
+                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(
@@ -367,9 +367,9 @@ fun SmartTransactionSuggestionsView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate200))
+                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate200))
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -404,14 +404,14 @@ fun SmartTransactionSuggestionsView(
                                         )
                                         Text(
                                             text = tx.accountOrFolioNumber,
-                                            style = TextStyle(fontSize = 11.sp, color = Slate400, fontFamily = FontFamily.Monospace)
+                                            style = TextStyle(fontSize = 11.sp, color = Slate400, fontFamily = FigureFontFamily)
                                         )
                                     }
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = Rupee(tx.grossAmount).toString(),
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = if (isDark) PureWhite else Slate900)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = if (isDark) PureWhite else Slate900)
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
@@ -422,11 +422,11 @@ fun SmartTransactionSuggestionsView(
                             ) {
                                 Text(
                                     text = "Schedule: ${tx.suggestedSchedule}",
-                                    style = TextStyle(fontSize = 11.sp, color = IndigoStatutory, fontWeight = FontWeight.SemiBold)
+                                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = IndigoStatutory, fontWeight = FontWeight.SemiBold)
                                 )
                                 Text(
                                     text = tx.quarterOrDate,
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate400)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate400)
                                 )
                             }
                         }
@@ -440,7 +440,7 @@ fun SmartTransactionSuggestionsView(
                             onClick = loadNextPage,
                             modifier = Modifier.fillMaxWidth().height(42.dp),
                             enabled = !isLoadingMore,
-                            shape = RoundedCornerShape(4.dp)
+                            shape = ZeroTaxButtonShape
                         ) {
                             if (isLoadingMore) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -466,7 +466,7 @@ fun SmartTransactionSuggestionsView(
                     Spacer(Modifier.height(16.dp))
                     Surface(
                         color = if (isDark) Slate850 else PureWhite,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = ZeroTaxCardShape,
                         border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)),
                         shadowElevation = if (isDark) 0.dp else 2.dp,
                         modifier = Modifier.fillMaxWidth()

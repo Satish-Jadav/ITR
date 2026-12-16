@@ -106,7 +106,7 @@ fun SmartTaxToolkitScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = if (isDark) Slate950 else PureWhite,
-                shadowElevation = 1.dp
+                shadowElevation = 0.dp
             ) {
                 val topInset = getSafeStatusBarTopInset()
                 Row(
@@ -141,7 +141,7 @@ fun SmartTaxToolkitScreen(
                         Column {
                             Text(
                                 text = activeTool?.label ?: "Smart Tax Toolkit",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isDark) PureWhite else Slate900
@@ -150,7 +150,7 @@ fun SmartTaxToolkitScreen(
                             )
                             Text(
                                 text = if (activeTool != null) "Statutory Calculator" else "Choose a tool or calculator",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 11.sp,
                                     color = Slate500
                                 )
@@ -178,7 +178,7 @@ fun SmartTaxToolkitScreen(
                     Column {
                         Text(
                             text = "Statutory Tax Toolkit",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDark) PureWhite else Slate900
@@ -187,7 +187,7 @@ fun SmartTaxToolkitScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Specialized calculators for complex statutory provisions",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 14.sp,
                                 color = if (isDark) Slate400 else Slate600
                             )
@@ -212,8 +212,8 @@ fun SmartTaxToolkitScreen(
                             tiles.take(2).forEach { (tab, title, desc) ->
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-                                    shape = RoundedCornerShape(16.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                                    shape = ZeroTaxCardShape,
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                     border = CardDefaults.outlinedCardBorder().copy(
                                         width = 1.dp,
                                         brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -246,7 +246,7 @@ fun SmartTaxToolkitScreen(
                                         Column {
                                             Text(
                                                 text = title,
-                                                style = TextStyle(
+                                                style = TextStyle(fontFamily = InterFontFamily,
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isDark) PureWhite else Slate900
@@ -256,7 +256,7 @@ fun SmartTaxToolkitScreen(
                                             Spacer(Modifier.height(2.dp))
                                             Text(
                                                 text = desc,
-                                                style = TextStyle(
+                                                style = TextStyle(fontFamily = InterFontFamily,
                                                     fontSize = 10.5.sp,
                                                     color = if (isDark) Slate400 else Slate600,
                                                     lineHeight = 14.sp
@@ -276,8 +276,8 @@ fun SmartTaxToolkitScreen(
                             tiles.drop(2).forEach { (tab, title, desc) ->
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-                                    shape = RoundedCornerShape(16.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                                    shape = ZeroTaxCardShape,
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                     border = CardDefaults.outlinedCardBorder().copy(
                                         width = 1.dp,
                                         brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -310,7 +310,7 @@ fun SmartTaxToolkitScreen(
                                         Column {
                                             Text(
                                                 text = title,
-                                                style = TextStyle(
+                                                style = TextStyle(fontFamily = InterFontFamily,
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isDark) PureWhite else Slate900
@@ -320,7 +320,7 @@ fun SmartTaxToolkitScreen(
                                             Spacer(Modifier.height(2.dp))
                                             Text(
                                                 text = desc,
-                                                style = TextStyle(
+                                                style = TextStyle(fontFamily = InterFontFamily,
                                                     fontSize = 10.5.sp,
                                                     color = if (isDark) Slate400 else Slate600,
                                                     lineHeight = 14.sp
@@ -339,8 +339,8 @@ fun SmartTaxToolkitScreen(
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-                        shape = RoundedCornerShape(18.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        shape = ZeroTaxCardShape,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         border = CardDefaults.outlinedCardBorder().copy(
                             width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -360,7 +360,7 @@ fun SmartTaxToolkitScreen(
                             ) {
                                 Text(
                                     text = "HRA Quick Exemption",
-                                    style = TextStyle(
+                                    style = TextStyle(fontFamily = InterFontFamily,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) PureWhite else Slate900
@@ -374,7 +374,7 @@ fun SmartTaxToolkitScreen(
                                 ) {
                                     Text(
                                         text = "MUMBAI · METRO",
-                                        style = TextStyle(
+                                        style = TextStyle(fontFamily = InterFontFamily,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ForestGreenPrimary
@@ -393,8 +393,8 @@ fun SmartTaxToolkitScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Basic salary", style = TextStyle(fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
-                                Text("₹80,000 / month", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
+                                Text("Basic salary", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
+                                Text("₹80,000 / month", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
                             }
 
                             // Row 2: HRA Received
@@ -402,8 +402,8 @@ fun SmartTaxToolkitScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("HRA received", style = TextStyle(fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
-                                Text("₹35,000 / month", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
+                                Text("HRA received", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
+                                Text("₹35,000 / month", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
                             }
 
                             // Row 3: Actual Rent Paid
@@ -411,8 +411,8 @@ fun SmartTaxToolkitScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Actual rent paid", style = TextStyle(fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
-                                Text("₹30,000 / month", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
+                                Text("Actual rent paid", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, color = if (isDark) Slate400 else Slate600))
+                                Text("₹30,000 / month", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) PureWhite else Slate900))
                             }
 
                             Spacer(Modifier.height(2.dp))
@@ -437,7 +437,7 @@ fun SmartTaxToolkitScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = "₹22,000 / month exempt from tax",
-                                        style = TextStyle(
+                                        style = TextStyle(fontFamily = InterFontFamily,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ForestGreenPrimary
@@ -453,7 +453,7 @@ fun SmartTaxToolkitScreen(
                 item {
                     Text(
                         text = "More Financial Engines",
-                        style = TextStyle(
+                        style = TextStyle(fontFamily = InterFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Slate600
@@ -504,10 +504,10 @@ fun SmartTaxToolkitScreen(
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        shape = ZeroTaxCardShape,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         ),
                         modifier = Modifier
@@ -641,9 +641,9 @@ private fun HraOptimizerView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = getTealHighlightBg()),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -660,7 +660,7 @@ private fun HraOptimizerView(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Exempt HRA Amount: ₹${Rupee.formatInr(hraExemption)} / year",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (isSystemInDarkTheme()) EnterpriseTeal200 else EnterpriseTeal900)
+                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (isSystemInDarkTheme()) EnterpriseTeal200 else EnterpriseTeal900)
                     )
                     Text(
                         text = "Estimated Tax Saved: ₹${Rupee.formatInr(estimatedTaxSavings)} (at 30% marginal bracket)",
@@ -716,7 +716,7 @@ private fun HraOptimizerView(
                     )
                     Text(
                         text = if (isMetroCity) "Delhi, Mumbai, Kolkata, Chennai" else "All other towns and cities",
-                        style = TextStyle(fontSize = 11.sp, color = Slate500)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate500)
                     )
                 }
             }
@@ -726,9 +726,9 @@ private fun HraOptimizerView(
             // Rule 2A 3-Condition Breakdown Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("Statutory Rule 2A Least-of-3 Calculation:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -748,9 +748,9 @@ private fun HraOptimizerView(
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = getAmberWarningBg()),
-                    border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(AmberWarning))
+                    border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(AmberWarning))
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -765,7 +765,7 @@ private fun HraOptimizerView(
                         }
                         Text(
                             text = "Annual rent exceeds ₹1,00,000 (Current: ₹${Rupee.formatInr(annualRent)}). You must report the Landlord's PAN to your employer to claim HRA exemption without TDS deduction.",
-                            style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
@@ -780,7 +780,7 @@ private fun HraOptimizerView(
                         onApplyHraToReturn(hraExemption)
                         appliedHra = true
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxButtonShape,
                     modifier = Modifier.fillMaxWidth().height(42.dp)
                 ) {
                     Icon(
@@ -801,7 +801,7 @@ private fun HraOptimizerView(
             // Rent Receipt Generator Button
             Button(
                 onClick = { showRentReceiptPreview = !showRentReceiptPreview },
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                 modifier = Modifier.fillMaxWidth().height(44.dp)
             ) {
@@ -829,25 +829,25 @@ private fun HraOptimizerView(
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = Slate50),
                     border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate300))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("RENT RECEIPT (APRIL 2025)", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                            Text("₹${Rupee.formatInr(monthlyRent)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                            Text("₹${Rupee.formatInr(monthlyRent)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "Received with thanks from tenant PAN $pan, the sum of ₹${Rupee.formatInr(monthlyRent)} towards rent for residential property for the period of April 2025.",
-                            style = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, color = Slate700)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 15.sp, color = Slate700)
                         )
                         Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text("Landlord: $landlordName", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Landlord PAN: $landlordPan", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Slate500))
+                                Text("Landlord PAN: $landlordPan", style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp, color = Slate500))
                             }
                             Box(
                                 modifier = Modifier
@@ -855,7 +855,7 @@ private fun HraOptimizerView(
                                     .border(1.dp, Slate400, RoundedCornerShape(2.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("REVENUE\nSTAMP\n₹1", style = TextStyle(fontSize = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Slate500))
+                                Text("REVENUE\nSTAMP\n₹1", style = TextStyle(fontFamily = InterFontFamily, fontSize = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Slate500))
                             }
                         }
                     }
@@ -892,12 +892,12 @@ private fun AdvanceTaxRadarView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(
                     containerColor = if (requiresAdvanceTax) getAmberWarningBg() else getEmeraldSuccessBg()
                 ),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(if (requiresAdvanceTax) AmberWarning else EmeraldSuccess)
                 )
             ) {
@@ -916,7 +916,7 @@ private fun AdvanceTaxRadarView(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Net Tax Payable after TDS: ₹${Rupee.formatInr(netAssessedTax)}",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -947,9 +947,9 @@ private fun AdvanceTaxRadarView(
             // Penalty Interest Avoidance Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("Potential Interest Liability if Defaulted:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -965,7 +965,7 @@ private fun AdvanceTaxRadarView(
             // Instant Challan 280 UPI Generation
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50),
                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
@@ -996,7 +996,7 @@ private fun AdvanceTaxRadarView(
                             )
                             UpiChallan280IntentLauncher.launchUpiPaymentIntent(context, uri)
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ZeroTaxButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                         modifier = Modifier.fillMaxWidth().height(42.dp)
                     ) {
@@ -1026,9 +1026,9 @@ private fun AdvanceTaxRadarView(
 private fun AdvanceTaxMilestoneRow(quarter: String, deadline: String, percentage: Int, targetAmount: Long) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate300))
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate300))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1037,7 +1037,7 @@ private fun AdvanceTaxMilestoneRow(quarter: String, deadline: String, percentage
         ) {
             Column {
                 Text("$quarter: By $deadline ($percentage%)", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                Text("Cumulative target: ₹${Rupee.formatInr(targetAmount)}", style = TextStyle(fontSize = 10.sp, color = Slate500))
+                Text("Cumulative target: ₹${Rupee.formatInr(targetAmount)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
             }
             StatutoryBadge(text = "₹${Rupee.formatInr(targetAmount)}", tone = BadgeTone.NEUTRAL)
         }
@@ -1058,9 +1058,9 @@ private fun LtcgHarvestingRadarView() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -1074,7 +1074,7 @@ private fun LtcgHarvestingRadarView() {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Unused Exemption Headroom: ₹${Rupee.formatInr(remainingHeadroom)}",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
+                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
                     )
                     Text(
                         text = "You can book ₹${Rupee.formatInr(remainingHeadroom)} of equity gains before March 31 with ₹0 tax liability!",
@@ -1090,8 +1090,8 @@ private fun LtcgHarvestingRadarView() {
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Used: ₹${Rupee.formatInr(realizedLtcgSoFar)}", style = TextStyle(fontSize = 10.sp, color = Slate500))
-                        Text("Max Exemption: ₹${Rupee.formatInr(annualLtcgLimit)}", style = TextStyle(fontSize = 10.sp, color = Slate500))
+                        Text("Used: ₹${Rupee.formatInr(realizedLtcgSoFar)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
+                        Text("Max Exemption: ₹${Rupee.formatInr(annualLtcgLimit)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
                     }
                 }
             }
@@ -1103,9 +1103,9 @@ private fun LtcgHarvestingRadarView() {
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("1. Sell mutual fund units or shares with unrealized profits up to ₹${Rupee.formatInr(remainingHeadroom)}.", style = MaterialTheme.typography.bodySmall)
@@ -1145,9 +1145,9 @@ private fun LtcgHarvestingRadarView() {
                 harvestRecs.forEach { rec ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate300))
+                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate300))
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(10.dp),
@@ -1156,11 +1156,11 @@ private fun LtcgHarvestingRadarView() {
                         ) {
                             Column {
                                 Text(rec.scripSymbol, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Unrealized Loss: ₹${Rupee.formatInr(rec.unrealizedLossRupees)}", style = TextStyle(fontSize = 10.sp, color = CrimsonDanger))
+                                Text("Unrealized Loss: ₹${Rupee.formatInr(rec.unrealizedLossRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = CrimsonDanger))
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Save ₹${Rupee.formatInr(rec.projectedTaxSavings)} Tax", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
-                                Text("Offset: ₹${Rupee.formatInr(rec.harvestableAgainstGain)}", style = TextStyle(fontSize = 10.sp, color = Slate500))
+                                Text("Save ₹${Rupee.formatInr(rec.projectedTaxSavings)} Tax", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                Text("Offset: ₹${Rupee.formatInr(rec.harvestableAgainstGain)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
                             }
                         }
                     }
@@ -1191,7 +1191,7 @@ private fun BankReadyStatementView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = PureWhite),
                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(Slate400))
             ) {
@@ -1209,7 +1209,7 @@ private fun BankReadyStatementView(
                             )
                             Text(
                                 text = "Assessment Year 2026-27 (Financial Year 2025-26)",
-                                style = TextStyle(fontSize = 10.sp, color = Slate600)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                             )
                         }
                         StatutoryBadge(text = "Official Bank Copy", tone = BadgeTone.STATUTORY)
@@ -1261,7 +1261,7 @@ private fun BankReadyStatementView(
                             }
                             Text(
                                 text = "Verified via ZeroTax Cloud Engine. Accepted for SBI, HDFC, ICICI Home Loan & Visa Proof.",
-                                style = TextStyle(fontSize = 10.sp, color = Slate600)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                             )
                         }
                     }
@@ -1270,7 +1270,7 @@ private fun BankReadyStatementView(
 
                     Button(
                         onClick = { /* Export PDF */ },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ZeroTaxButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                         modifier = Modifier.fillMaxWidth().height(42.dp)
                     ) {
@@ -1357,7 +1357,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = EmeraldSuccessBg),
                             border = CardDefaults.outlinedCardBorder().copy(
-                                width = 0.5.dp,
+                                width = 1.dp,
                                 brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess)
                             )
                         ) {
@@ -1387,7 +1387,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1408,7 +1408,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                             label = { Text("Annual Gross CTC (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                         )
                         OutlinedTextField(
                             value = rentPaidAnnualText,
@@ -1416,7 +1416,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                             label = { Text("Annual Rent (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                         )
                     }
 
@@ -1467,7 +1467,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1505,11 +1505,11 @@ private fun CtcRestructuringView(grossSalary: Long) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(title, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1.5f))
-                            Text("₹${"%,d".format(cur)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp), modifier = Modifier.weight(1f))
+                            Text("₹${"%,d".format(cur)}", style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp), modifier = Modifier.weight(1f))
                             Text(
                                 "₹${"%,d".format(opt)}",
                                 style = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FigureFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = if (opt > cur) FontWeight.Bold else FontWeight.Normal,
                                     color = if (opt > cur) EnterpriseTeal700 else MaterialTheme.colorScheme.onSurface
@@ -1528,7 +1528,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1558,7 +1558,7 @@ private fun CtcRestructuringView(grossSalary: Long) {
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("Copy HR Letter", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                Text("Copy HR Letter", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -1670,8 +1670,8 @@ private fun CapitalGainsLedgerView() {
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("STCG (20%)", style = TextStyle(fontSize = 10.sp, color = Slate600))
-                                Text("₹${"%,d".format(result.taxOnStcg111A)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                                Text("STCG (20%)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
+                                Text("₹${"%,d".format(result.taxOnStcg111A)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                         Card(
@@ -1686,8 +1686,8 @@ private fun CapitalGainsLedgerView() {
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("LTCG (12.5% >1.25L)", style = TextStyle(fontSize = 10.sp, color = Slate600))
-                                Text("₹${"%,d".format(result.taxOnLtcg112A)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                                Text("LTCG (12.5% >1.25L)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
+                                Text("₹${"%,d".format(result.taxOnLtcg112A)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                         Card(
@@ -1702,8 +1702,8 @@ private fun CapitalGainsLedgerView() {
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Sec 112A Exemption", style = TextStyle(fontSize = 10.sp, color = EmeraldSuccess))
-                                Text("₹${"%,d".format(result.exemption112AClaimed)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                Text("Sec 112A Exemption", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = EmeraldSuccess))
+                                Text("₹${"%,d".format(result.exemption112AClaimed)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
                             }
                         }
                     }
@@ -1717,7 +1717,7 @@ private fun CapitalGainsLedgerView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1738,7 +1738,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("STCG 111A (Gain ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = cyStclLossText,
@@ -1746,7 +1746,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("STCL (Loss ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = ltcg112AText,
@@ -1754,7 +1754,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("LTCG 112A (Gain ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = cyLtclLossText,
@@ -1762,7 +1762,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("LTCL (Loss ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                     }
 
@@ -1783,7 +1783,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("B/F STCL (AY 22-23 ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = bfLtclLossText,
@@ -1791,7 +1791,7 @@ private fun CapitalGainsLedgerView() {
                             label = { Text("B/F LTCL (AY 23-24 ₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                     }
                 }
@@ -1804,7 +1804,7 @@ private fun CapitalGainsLedgerView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1856,7 +1856,7 @@ private fun CapitalGainsLedgerView() {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         "₹${"%,d".format(step.setOffAmount)}",
-                                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     StatutoryBadge(text = step.statutorySection, tone = BadgeTone.STATUTORY)
@@ -1874,7 +1874,7 @@ private fun CapitalGainsLedgerView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1923,14 +1923,14 @@ private fun CapitalGainsLedgerView() {
                                     }
                                     Text(
                                         "Opening: ₹${"%,d".format(bucket.openingUnabsorbed)} | Set Off: ₹${"%,d".format(bucket.utilizedThisYear)}",
-                                        style = TextStyle(fontSize = 10.sp, color = Slate600)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                                     )
                                 }
 
                                 Text(
                                     "Balance: ₹${"%,d".format(bucket.closingCarryForward)}",
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FigureFontFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (bucket.isLapsed) CrimsonDanger else EnterpriseTeal800
@@ -1961,7 +1961,7 @@ private fun CapitalGainsLedgerView() {
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("Copy Schedule CFL Data for e-Filing", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                            Text("Copy Schedule CFL Data for e-Filing", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                         }
                     }
                 }
@@ -2043,7 +2043,7 @@ private fun PropertyLtcgView() {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Finance (No. 2) Act 2024 allows resident individuals selling property acquired before July 23, 2024 to choose whichever option results in LOWER tax.",
-                        style = TextStyle(fontSize = 11.sp, color = Slate600)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600)
                     )
                 }
             }
@@ -2055,7 +2055,7 @@ private fun PropertyLtcgView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2086,13 +2086,13 @@ private fun PropertyLtcgView() {
                             ) {
                                 Column {
                                     Text("Option 1: 12.5% Flat", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                    Text("Without Indexation", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                    Text("Without Indexation", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Cost: ₹${"%,d".format(input.actualCostOfAcquisitionRupees)}", style = TextStyle(fontSize = 11.sp))
-                                    Text("Gain: ₹${"%,d".format(result.netGainOption1Unindexed)}", style = TextStyle(fontSize = 11.sp))
+                                    Text("Cost: ₹${"%,d".format(input.actualCostOfAcquisitionRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
+                                    Text("Gain: ₹${"%,d".format(result.netGainOption1Unindexed)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
                                 }
                                 Spacer(Modifier.height(4.dp))
-                                Text("Tax: ₹${"%,d".format(result.taxOption1Unindexed12_5Pct)}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                                Text("Tax: ₹${"%,d".format(result.taxOption1Unindexed12_5Pct)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                             }
                         }
 
@@ -2110,13 +2110,13 @@ private fun PropertyLtcgView() {
                             ) {
                                 Column {
                                     Text("Option 2: 20.0% with CII", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldSuccess))
-                                    Text("Cost Inflation Index", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                    Text("Cost Inflation Index", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Indexed Cost: ₹${"%,d".format(result.indexedCostOfAcquisition)}", style = TextStyle(fontSize = 11.sp))
-                                    Text("Gain: ₹${"%,d".format(result.netGainOption2Indexed)}", style = TextStyle(fontSize = 11.sp))
+                                    Text("Indexed Cost: ₹${"%,d".format(result.indexedCostOfAcquisition)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
+                                    Text("Gain: ₹${"%,d".format(result.netGainOption2Indexed)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
                                 }
                                 Spacer(Modifier.height(4.dp))
-                                Text("Tax: ₹${"%,d".format(result.taxOption2Indexed20Pct)}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                Text("Tax: ₹${"%,d".format(result.taxOption2Indexed20Pct)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
                             }
                         }
                     }
@@ -2130,7 +2130,7 @@ private fun PropertyLtcgView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2151,7 +2151,7 @@ private fun PropertyLtcgView() {
                             label = { Text("Sale Consideration (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = actualCostText,
@@ -2159,7 +2159,7 @@ private fun PropertyLtcgView() {
                             label = { Text("Cost of Acquisition (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = sec54ReinvestmentText,
@@ -2167,7 +2167,7 @@ private fun PropertyLtcgView() {
                             label = { Text("Sec 54 Reinvestment (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = acquisitionFy,
@@ -2175,7 +2175,7 @@ private fun PropertyLtcgView() {
                             label = { Text("Acquisition FY (e.g. 2012-13)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                     }
 
@@ -2188,7 +2188,7 @@ private fun PropertyLtcgView() {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Acquired Before July 23, 2024:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                            Text("Enables grandfathered 20% CII indexation option", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                            Text("Enables grandfathered 20% CII indexation option", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                         }
                         Switch(
                             checked = acquiredBeforeJuly2024,
@@ -2284,7 +2284,7 @@ private fun Form10EReliefView(pan: String) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2300,7 +2300,7 @@ private fun Form10EReliefView(pan: String) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("1. Incremental Tax in Current Year (Diff A):", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(result.incrementalTaxInReceiptYear)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                        Text("₹${"%,d".format(result.incrementalTaxInReceiptYear)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                     }
                     Spacer(Modifier.height(4.dp))
                     Row(
@@ -2308,7 +2308,7 @@ private fun Form10EReliefView(pan: String) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("2. Incremental Tax in Accrual Year(s) (Diff B):", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(result.totalIncrementalTaxInAccrualYears)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                        Text("₹${"%,d".format(result.totalIncrementalTaxInAccrualYears)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                     }
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), thickness = 0.5.dp, color = Slate200)
                     Row(
@@ -2318,7 +2318,7 @@ private fun Form10EReliefView(pan: String) {
                         Text("NET SECTION 89(1) RELIEF (A - B):", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                         Text(
                             "₹${"%,d".format(result.reliefAllowableUnderSection89)}",
-                            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 13.sp)
+                            style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 13.sp)
                         )
                     }
                 }
@@ -2331,7 +2331,7 @@ private fun Form10EReliefView(pan: String) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2352,7 +2352,7 @@ private fun Form10EReliefView(pan: String) {
                             label = { Text("Current Salary excl. Arrears (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = arrearsText,
@@ -2360,7 +2360,7 @@ private fun Form10EReliefView(pan: String) {
                             label = { Text("Arrears Received in Current FY (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = pastFyIncomeText,
@@ -2368,7 +2368,7 @@ private fun Form10EReliefView(pan: String) {
                             label = { Text("Accrual Year Total Income (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = pastFyTaxText,
@@ -2376,7 +2376,7 @@ private fun Form10EReliefView(pan: String) {
                             label = { Text("Accrual Year Tax Paid (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                     }
 
@@ -2404,7 +2404,7 @@ private fun Form10EReliefView(pan: String) {
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("Copy Form 10E JSON", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                Text("Copy Form 10E JSON", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -2493,7 +2493,7 @@ private fun ItrUView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2518,7 +2518,7 @@ private fun ItrUView() {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(label, style = MaterialTheme.typography.bodySmall)
-                            Text("₹${"%,d".format(amt)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                            Text("₹${"%,d".format(amt)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                         }
                     }
 
@@ -2528,7 +2528,7 @@ private fun ItrUView() {
 
                     Text(
                         text = "Deposit Challan 280 under: ${result.challan280MinorHead}",
-                        style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = IndigoStatutory)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = IndigoStatutory)
                     )
                 }
             }
@@ -2540,7 +2540,7 @@ private fun ItrUView() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -2561,7 +2561,7 @@ private fun ItrUView() {
                             label = { Text("Additional Income (₹)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                         OutlinedTextField(
                             value = monthsElapsedText,
@@ -2569,7 +2569,7 @@ private fun ItrUView() {
                             label = { Text("Months from End of AY") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
                     }
                 }

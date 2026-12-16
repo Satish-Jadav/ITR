@@ -191,7 +191,7 @@ fun ItdOfficialWebLoginSheet(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
                 tonalElevation = 1.dp,
                 border = androidx.compose.foundation.BorderStroke(
-                    0.5.dp,
+                    1.dp,
                     if (isDark) MaterialTheme.colorScheme.outlineVariant else Slate200
                 )
             ) {
@@ -264,7 +264,7 @@ fun ItdOfficialWebLoginSheet(
                                     text = "eportal.incometax.gov.in",
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FigureFontFamily,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -309,7 +309,7 @@ fun ItdOfficialWebLoginSheet(
                 modifier = Modifier.fillMaxWidth(),
                 color = if (isDark) EnterpriseTeal900.copy(alpha = 0.5f) else EnterpriseTeal50,
                 border = androidx.compose.foundation.BorderStroke(
-                    0.5.dp,
+                    1.dp,
                     if (isDark) EnterpriseTeal700.copy(alpha = 0.6f) else EnterpriseTeal200
                 )
             ) {
@@ -334,7 +334,7 @@ fun ItdOfficialWebLoginSheet(
                                 text = cleanPan,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FigureFontFamily,
                                     color = if (isDark) EnterpriseTeal300 else EnterpriseTeal800,
                                     fontSize = 11.sp
                                 )
@@ -606,7 +606,7 @@ private fun LiveBadgeChip(name: String, isCaptured: Boolean, isDark: Boolean) {
             if (isDark) Slate800 else Slate200
         },
         border = androidx.compose.foundation.BorderStroke(
-            0.5.dp,
+            1.dp,
             if (isCaptured) EmeraldSuccess else Color.Transparent
         )
     ) {

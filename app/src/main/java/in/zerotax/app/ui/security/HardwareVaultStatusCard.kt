@@ -35,7 +35,7 @@ fun HardwareVaultStatusCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) EnterpriseTeal900.copy(alpha = 0.35f) else EnterpriseTeal50
         ),
@@ -119,7 +119,7 @@ fun HardwareVaultStatusCard(
                 Icon(
                     imageVector = Icons.Default.DeleteSweep,
                     contentDescription = null,
-                    tint = if (isDark) AmberWarning else Color(0xFFD97706),
+                    tint = if (isDark) AmberWarning else AmberPillText,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(

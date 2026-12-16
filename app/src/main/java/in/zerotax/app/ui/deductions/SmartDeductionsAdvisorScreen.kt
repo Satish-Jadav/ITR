@@ -187,11 +187,11 @@ fun SmartDeductionsAdvisorScreen(
                         )
                         Text(
                             text = Rupee(taxableIncomeImpact.newTaxableIncome).toString(),
-                            style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EnterpriseTeal900)
+                            style = TextStyle(fontFamily = FigureFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EnterpriseTeal900)
                         )
                         Text(
                             text = "Tax Saved: ~₹${taxableIncomeImpact.netCashTaxSaved}",
-                            style = TextStyle(fontSize = 11.sp, color = EmeraldSuccess, fontWeight = FontWeight.SemiBold)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = EmeraldSuccess, fontWeight = FontWeight.SemiBold)
                         )
                     }
 
@@ -200,7 +200,7 @@ fun SmartDeductionsAdvisorScreen(
                             onApplyDeductions(totalClaimedDeductions)
                             onBack()
                         },
-                        shape = RoundedCornerShape(4.dp),
+                        shape = ZeroTaxButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                         modifier = Modifier.height(44.dp)
                     ) {
@@ -305,7 +305,7 @@ fun SmartDeductionsAdvisorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(4.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(
                             containerColor = if (isDark) MaterialTheme.colorScheme.surfaceVariant else EnterpriseTeal50
                         ),
@@ -364,7 +364,7 @@ fun SmartDeductionsAdvisorScreen(
                                     label = { Text("Monthly Home Loan EMI (₹)") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp),
                                     modifier = Modifier.weight(1.5f)
                                 )
 
@@ -385,7 +385,7 @@ fun SmartDeductionsAdvisorScreen(
                                         ) {
                                             Text(
                                                 text = label,
-                                                style = TextStyle(
+                                                style = TextStyle(fontFamily = InterFontFamily,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (monthlyEmiInput == amount) PureWhite else if (isDark) EnterpriseTeal300 else EnterpriseTeal800
@@ -410,12 +410,12 @@ fun SmartDeductionsAdvisorScreen(
 
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(4.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isDark) MaterialTheme.colorScheme.surface else PureWhite
                                 ),
                                 border = CardDefaults.outlinedCardBorder().copy(
-                                    width = 0.5.dp,
+                                    width = 1.dp,
                                     brush = androidx.compose.ui.graphics.SolidColor(if (isDark) MaterialTheme.colorScheme.outlineVariant else Slate300)
                                 )
                             ) {
@@ -455,12 +455,12 @@ fun SmartDeductionsAdvisorScreen(
 
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(4.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isDark) EmeraldSuccessBgDark else EmeraldSuccessBg
                                 ),
                                 border = CardDefaults.outlinedCardBorder().copy(
-                                    width = 0.5.dp,
+                                    width = 1.dp,
                                     brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.4f))
                                 )
                             ) {
@@ -486,7 +486,7 @@ fun SmartDeductionsAdvisorScreen(
                                         )
                                         Text(
                                             text = "₹${taxableIncomeImpact.netCashTaxSaved}",
-                                            style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess)
+                                            style = TextStyle(fontFamily = FigureFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess)
                                         )
                                     }
                                 }
@@ -523,7 +523,7 @@ fun SmartDeductionsAdvisorScreen(
                                     )
                                     Text(
                                         text = "How to Download: NetBanking > Loans > Tax Certificate (instant PDF download)",
-                                        style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     )
                                 }
                             }
@@ -546,7 +546,7 @@ fun SmartDeductionsAdvisorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 6.dp),
-                    shape = RoundedCornerShape(4.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = CardDefaults.outlinedCardBorder().copy(
                         width = if (spec.isSelected) 1.dp else 0.5.dp,
@@ -568,7 +568,7 @@ fun SmartDeductionsAdvisorScreen(
                                 )
                                 Text(
                                     text = spec.statutoryRef,
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = IndigoStatutory)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = IndigoStatutory)
                                 )
                             }
                             StatutoryBadge(
@@ -609,7 +609,7 @@ fun SmartDeductionsAdvisorScreen(
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = "How to Fetch: ${spec.whereToFetchInstructions}",
-                                    style = TextStyle(fontSize = 11.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate600)
+                                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate600)
                                 )
                             }
                         }
@@ -637,7 +637,7 @@ fun SmartDeductionsAdvisorScreen(
                                 )
                                 Text(
                                     text = Rupee(spec.maxLimitRupees).toString(),
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                 )
                             }
 
@@ -654,7 +654,7 @@ fun SmartDeductionsAdvisorScreen(
                                     label = { Text("Claim Rs.") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                                     modifier = Modifier.width(130.dp),
                                     isError = spec.userClaimedAmount > spec.maxLimitRupees,
                                     supportingText = {
@@ -735,7 +735,7 @@ fun SmartDeductionsAdvisorScreen(
                             ) {
                                 Text(
                                     text = loc.code.take(2).uppercase(),
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isSel) PureWhite else if (isDark) MaterialTheme.colorScheme.onSurface else Slate600)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isSel) PureWhite else if (isDark) MaterialTheme.colorScheme.onSurface else Slate600)
                                 )
                             }
                         }
@@ -783,9 +783,9 @@ fun SmartDeductionsAdvisorScreen(
                 } else if (currentExplanation != null) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(4.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
+                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

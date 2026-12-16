@@ -151,7 +151,7 @@ fun UnifiedPreFilingDossierView(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("PAN", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        Text(dossier.assesseePan, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
+                        Text(dossier.assesseePan, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontFamily = FigureFontFamily))
                     }
                 }
 
@@ -452,7 +452,7 @@ fun UnifiedPreFilingDossierView(
                 Text(
                     text = dossier.cryptographicAuditHash,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FigureFontFamily,
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

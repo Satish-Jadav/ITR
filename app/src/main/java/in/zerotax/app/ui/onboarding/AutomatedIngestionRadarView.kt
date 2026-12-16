@@ -61,7 +61,7 @@ fun AutomatedIngestionRadarView(
         Column {
             Text(
                 text = "Your financial picture, unified.",
-                style = TextStyle(
+                style = TextStyle(fontFamily = InterFontFamily,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isDark) PureWhite else Slate900
@@ -70,7 +70,7 @@ fun AutomatedIngestionRadarView(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Live statutory feeds decrypted directly into secure device memory",
-                style = TextStyle(
+                style = TextStyle(fontFamily = InterFontFamily,
                     fontSize = 13.5.sp,
                     color = if (isDark) Slate400 else Slate600
                 )
@@ -85,9 +85,9 @@ fun AutomatedIngestionRadarView(
 
         // 3. Ingestion Card 1: Account Aggregator Connection (Figma 4:992)
         Card(
-            shape = RoundedCornerShape(18.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -125,7 +125,7 @@ fun AutomatedIngestionRadarView(
                         Column {
                             Text(
                                 text = "Account Aggregator",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isDark) PureWhite else Slate900
@@ -133,7 +133,7 @@ fun AutomatedIngestionRadarView(
                             )
                             Text(
                                 text = "Reserve Bank of India Regulated Entity",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 11.sp,
                                     color = if (isDark) Slate400 else Slate600
                                 )
@@ -149,7 +149,7 @@ fun AutomatedIngestionRadarView(
                     ) {
                         Text(
                             text = "CONNECTED",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ForestGreenPrimary
@@ -173,7 +173,7 @@ fun AutomatedIngestionRadarView(
                         ) {
                             Text(
                                 text = bank,
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (isDark) PureWhite else Slate800
@@ -186,7 +186,7 @@ fun AutomatedIngestionRadarView(
                 // Detected Transactions Text
                 Text(
                     text = "✓ 142 Interest credits & dividends detected",
-                    style = TextStyle(
+                    style = TextStyle(fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = ForestGreenPrimary
@@ -197,9 +197,9 @@ fun AutomatedIngestionRadarView(
 
         // 4. Ingestion Card 2: AIS and TIS Sync (Figma 4:1007)
         Card(
-            shape = RoundedCornerShape(18.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -237,7 +237,7 @@ fun AutomatedIngestionRadarView(
                         Column {
                             Text(
                                 text = "Annual Information Statement",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isDark) PureWhite else Slate900
@@ -245,7 +245,7 @@ fun AutomatedIngestionRadarView(
                             )
                             Text(
                                 text = "Direct sync with Income Tax e-Filing 2.0",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 11.sp,
                                     color = if (isDark) Slate400 else Slate600
                                 )
@@ -261,7 +261,7 @@ fun AutomatedIngestionRadarView(
                     ) {
                         Text(
                             text = "SYNCED",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ForestGreenPrimary
@@ -276,19 +276,19 @@ fun AutomatedIngestionRadarView(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("Salaries", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
+                        Text("Salaries", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
                         Spacer(Modifier.height(2.dp))
-                        Text("₹18.5L", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
+                        Text("₹18.5L", style = TextStyle(fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
                     }
                     Column {
-                        Text("Securities", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
+                        Text("Securities", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
                         Spacer(Modifier.height(2.dp))
-                        Text("₹4.2L", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
+                        Text("₹4.2L", style = TextStyle(fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
                     }
                     Column {
-                        Text("High-value cash", style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
+                        Text("High-value cash", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isDark) Slate400 else Slate600))
                         Spacer(Modifier.height(2.dp))
-                        Text("₹0", style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
+                        Text("₹0", style = TextStyle(fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900))
                     }
                 }
 
@@ -312,7 +312,7 @@ fun AutomatedIngestionRadarView(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "100% matched with 26AS tax credits",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ForestGreenPrimary
@@ -328,7 +328,7 @@ fun AutomatedIngestionRadarView(
         // 5. Reassurance & Primary CTA Button (Figma 4:1022 & 4:1023)
         Text(
             text = "Data stays on-device. Zero credential caching.",
-            style = TextStyle(
+            style = TextStyle(fontFamily = InterFontFamily,
                 fontSize = 11.5.sp,
                 color = if (isDark) Slate500 else Slate500,
                 fontWeight = FontWeight.Medium

@@ -301,7 +301,7 @@ fun TaxNoticeDefenseAssistantScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -319,7 +319,7 @@ fun TaxNoticeDefenseAssistantScreen(
                                     onClick = { pdfNoticeLauncher.launch(arrayOf("application/pdf")) },
                                     enabled = !isScanningPdf,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                    shape = RoundedCornerShape(6.dp)
+                                    shape = ZeroTaxButtonShape
                                 ) {
                                     if (isScanningPdf) {
                                         CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -352,7 +352,7 @@ fun TaxNoticeDefenseAssistantScreen(
                                     label = { Text("Notice DIN / Reference No") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                                 )
                                 OutlinedTextField(
                                     value = demandAmountStr,
@@ -360,7 +360,7 @@ fun TaxNoticeDefenseAssistantScreen(
                                     label = { Text("Demand (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                                 )
                             }
 
@@ -440,7 +440,7 @@ fun TaxNoticeDefenseAssistantScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -499,7 +499,7 @@ fun TaxNoticeDefenseAssistantScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -528,7 +528,7 @@ fun TaxNoticeDefenseAssistantScreen(
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Copy Response", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                        Text("Copy Response", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                     }
                                 }
                             }
@@ -551,7 +551,7 @@ fun TaxNoticeDefenseAssistantScreen(
                                 Text(
                                     text = responseMarkdown,
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FigureFontFamily,
                                         fontSize = 11.sp,
                                         lineHeight = 16.sp,
                                         color = MaterialTheme.colorScheme.onSurface
