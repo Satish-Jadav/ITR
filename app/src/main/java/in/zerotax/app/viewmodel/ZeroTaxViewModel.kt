@@ -31,7 +31,10 @@ import `in`.zerotax.core.security.network.ZeroTaxHardenedApiClient
 import `in`.zerotax.core.taxengine.calculator.DeterministicIndianTaxEngine
 import `in`.zerotax.core.taxengine.calculator.RegimeComputationResult
 import `in`.zerotax.core.taxengine.calculator.TaxpayerFinancialInput
+import `in`.zerotax.core.taxengine.compiler.official.Ay2026FilingCalendar
 import `in`.zerotax.core.taxengine.compiler.official.ChallanEntry
+import `in`.zerotax.core.taxengine.compiler.official.FilingTimingNotes
+import `in`.zerotax.core.taxengine.compiler.official.OriginalReturn
 import `in`.zerotax.core.taxengine.compiler.official.OfficialReturnPrefill
 import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
 import `in`.zerotax.core.taxengine.compiler.official.ReturnProfile
@@ -82,7 +85,9 @@ enum class ReturnDetailField(val label: String, val hint: String) {
     PIN_CODE("PIN code", "6 digits"),
     VERIFICATION_PLACE("Place of verification", "City where you sign"),
     PROFESSION_NAME("Profession", "For 44ADA, for example Software consultant"),
-    PROFESSION_CODE("44ADA profession code", "5 digits from the ITR-4 code list, for example 14001")
+    PROFESSION_CODE("44ADA profession code", "5 digits from the ITR-4 code list, for example 14001"),
+    ORIGINAL_ACK_NO("Acknowledgement number of the return you're revising", "15 digits, from its ITR-V"),
+    ORIGINAL_FILED_DATE("Date that return was filed", "YYYY-MM-DD")
 }
 
 /** TDS on something other than salary (bank interest, fees, rent), as read from Form 26AS. */
@@ -1217,11 +1222,14 @@ class ZeroTaxViewModel : ViewModel() {
             professionalReceipts44ADA = if (s.hasPresumptive44ADA) s.presumptiveGross44ADA else 0L,
             professionName = detail(ReturnDetailField.PROFESSION_NAME),
             professionCode = detail(ReturnDetailField.PROFESSION_CODE),
-            selfAssessmentTaxPaidTotal = s.totalTaxPaidViaChallan,
-            selfAssessmentChallans = s.challanPayments.mapIndexedNotNull { _, c ->
-                c.challanSerialNumber5Digits.toIntOrNull()?.let { serial ->
-                    ChallanEntry(c.bsrCode7Digits, c.dateOfDepositIso, serial, c.taxAmountPaidRupees)
-                }
+            // Tax paid by 31 March 2026 is advance tax; anything later is self-assessment tax.
+            selfAssessmentTaxPaidTotal = s.challanPayments.filterNot { isAdvanceTaxChallan(it) }.sumOf { it.taxAmountPaidRupees },
+            selfAssessmentChallans = s.challanPayments.filterNot { isAdvanceTaxChallan(it) }.mapNotNull(::toChallanEntry),
+            advanceTaxPaidTotal = s.challanPayments.filter { isAdvanceTaxChallan(it) }.sumOf { it.taxAmountPaidRupees },
+            advanceTaxChallans = s.challanPayments.filter { isAdvanceTaxChallan(it) }.mapNotNull(::toChallanEntry),
+            filingDate = today,
+            originalReturn = detail(ReturnDetailField.ORIGINAL_ACK_NO).takeIf { it.isNotBlank() }?.let {
+                OriginalReturn(acknowledgementNo = it, filedOn = detail(ReturnDetailField.ORIGINAL_FILED_DATE))
             },
             bankIfsc = s.bankAccount.ifscCode,
             bankName = s.bankAccount.bankName,
@@ -1233,6 +1241,14 @@ class ZeroTaxViewModel : ViewModel() {
         )
         return OfficialReturnPrefill.build(profile)
     }
+
+    private fun isAdvanceTaxChallan(c: ScheduleItChallanEntry): Boolean =
+        runCatching { !java.time.LocalDate.parse(c.dateOfDepositIso.trim()).isAfter(Ay2026FilingCalendar.FY_END) }.getOrDefault(false)
+
+    private fun toChallanEntry(c: ScheduleItChallanEntry): ChallanEntry? =
+        c.challanSerialNumber5Digits.toIntOrNull()?.let { serial ->
+            ChallanEntry(c.bsrCode7Digits, c.dateOfDepositIso, serial, c.taxAmountPaidRupees)
+        }
 
     fun updateTaxpayerProfile(fullName: String, mobile: String, email: String, address: String) {
         _uiState.update {

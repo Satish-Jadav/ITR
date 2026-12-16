@@ -2431,13 +2431,15 @@ private fun ItrUView() {
     var additionalIncomeText by remember { mutableStateOf("") }
     var monthsElapsedText by remember { mutableStateOf("") }
     var interestText by remember { mutableStateOf("") }
+    var notice148A by remember { mutableStateOf(false) }
 
-    val input = remember(additionalIncomeText, monthsElapsedText, interestText) {
+    val input = remember(additionalIncomeText, monthsElapsedText, interestText, notice148A) {
         ItrUInput(
             relevantAssessmentYear = "2024-25",
             additionalIncomeDeclaredRupees = additionalIncomeText.toLongOrNull() ?: 0L,
             monthsElapsedFromEndOfAy = monthsElapsedText.toIntOrNull() ?: 0,
-            interest234A = interestText.toLongOrNull() ?: 0L
+            interest234A = interestText.toLongOrNull() ?: 0L,
+            noticeUnder148AIssued = notice148A
         )
     }
 
@@ -2566,11 +2568,20 @@ private fun ItrUView() {
                         OutlinedTextField(
                             value = monthsElapsedText,
                             onValueChange = { monthsElapsedText = it },
-                            label = { Text("Months from End of AY") },
+                            label = { Text("Months from End of AY (up to 48)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                         )
+                        if ((monthsElapsedText.toIntOrNull() ?: 0) > 36) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = notice148A, onCheckedChange = { notice148A = it })
+                                Text(
+                                    "I've had a section 148A notice for that year",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
                     }
                 }
             }
