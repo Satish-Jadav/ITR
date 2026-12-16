@@ -25,6 +25,7 @@ import `in`.zerotax.core.model.WhatIfSimulationResult
 import `in`.zerotax.core.model.WhatIfDeltas
 import `in`.zerotax.core.security.CanonicalWarningHasher
 import `in`.zerotax.core.security.ZeroTaxAuthSecurityManager
+import `in`.zerotax.core.security.network.ZeroTaxApiSessionManager
 import `in`.zerotax.core.security.network.ZeroTaxCloudApiBridge
 import `in`.zerotax.core.security.network.ZeroTaxHardenedApiClient
 import `in`.zerotax.core.taxengine.calculator.DeterministicIndianTaxEngine
@@ -1426,6 +1427,7 @@ class ZeroTaxViewModel : ViewModel() {
     fun onShredVaultData() {
         viewModelScope.launch {
             ZeroTaxAuthSecurityManager.signOut()
+            ZeroTaxApiSessionManager.forgetLocally()
             _uiState.update {
                 it.copy(
                     isVaultShredded = true,
@@ -1490,7 +1492,6 @@ class ZeroTaxViewModel : ViewModel() {
             }
             result.fold(
                 onSuccess = { profile ->
-                    ZeroTaxCloudApiBridge.activeAccessToken = "zt_access_${profile.uid}"
                     val userPan = profile.primaryPanLinked ?: pan?.trim()?.uppercase()
                     _uiState.update {
                         it.copy(
@@ -1505,9 +1506,7 @@ class ZeroTaxViewModel : ViewModel() {
                         verifyPanWithItr(userPan)
                         ZeroTaxAuthSecurityManager.linkPanToActiveUser(userPan)
                     }
-                    syncRealtimeBackendData()
-                    syncVaultToApi()
-                    restoreVaultFromApi()
+                    startCloudSession(profile.uid, googleIdToken = null)
                 },
                 onFailure = { error ->
                     _uiState.update {
@@ -1531,7 +1530,6 @@ class ZeroTaxViewModel : ViewModel() {
             val result = ZeroTaxAuthSecurityManager.signInWithGoogle(idToken, email, name)
             result.fold(
                 onSuccess = { profile ->
-                    ZeroTaxCloudApiBridge.activeAccessToken = "zt_access_${profile.uid}"
                     val userPan = profile.primaryPanLinked
                     _uiState.update {
                         it.copy(
@@ -1545,9 +1543,7 @@ class ZeroTaxViewModel : ViewModel() {
                     if (!userPan.isNullOrBlank()) {
                         verifyPanWithItr(userPan)
                     }
-                    syncRealtimeBackendData()
-                    syncVaultToApi()
-                    restoreVaultFromApi()
+                    startCloudSession(profile.uid, googleIdToken = idToken)
                 },
                 onFailure = { error ->
                     _uiState.update {
@@ -1561,17 +1557,22 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
-    fun signInWithGoogle(email: String, name: String) {
-        signInWithGoogle("google_credential_${System.currentTimeMillis()}", email, name)
+    /** Biometric unlock could not run or failed: no sign-in, ask for the password. */
+    fun reportBiometricUnavailable() {
+        _uiState.update {
+            it.copy(
+                isAuthLoading = false,
+                authErrorMessage = "Biometric unlock isn't available right now. Sign in with your password."
+            )
+        }
     }
 
-    fun signInWithBiometrics(cipher: javax.crypto.Cipher? = null) {
+    fun signInWithBiometrics(cipher: javax.crypto.Cipher?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isAuthLoading = true, authErrorMessage = null) }
             val result = ZeroTaxAuthSecurityManager.signInWithBiometrics(cipher)
             result.fold(
                 onSuccess = { profile ->
-                    ZeroTaxCloudApiBridge.activeAccessToken = "zt_access_${profile.uid}"
                     val userPan = profile.primaryPanLinked
                     _uiState.update {
                         it.copy(
@@ -1585,9 +1586,7 @@ class ZeroTaxViewModel : ViewModel() {
                     if (!userPan.isNullOrBlank()) {
                         verifyPanWithItr(userPan)
                     }
-                    syncRealtimeBackendData()
-                    syncVaultToApi()
-                    restoreVaultFromApi()
+                    startCloudSession(profile.uid, googleIdToken = null)
                 },
                 onFailure = { error ->
                     _uiState.update {
@@ -1603,13 +1602,43 @@ class ZeroTaxViewModel : ViewModel() {
 
     fun signOut() {
         ZeroTaxAuthSecurityManager.signOut()
-        ZeroTaxCloudApiBridge.activeAccessToken = null
+        viewModelScope.launch { ZeroTaxApiSessionManager.signOut() }
         _uiState.update {
             it.copy(
                 authSessionState = AuthSessionState.Unauthenticated,
                 authErrorMessage = null,
                 isVaultSyncedToCloud = false
             )
+        }
+    }
+
+    /**
+     * Cloud backup needs a real API session. Google sign-in starts one; a password or
+     * biometric unlock picks up a stored one. Accounts that only exist on this phone
+     * have none, so their cloud backup is skipped instead of failing with 401.
+     */
+    private fun startCloudSession(localUid: String, googleIdToken: String?) {
+        viewModelScope.launch {
+            syncRealtimeBackendData()
+            val ready = if (googleIdToken != null) {
+                val result = ZeroTaxApiSessionManager.signInWithGoogle(
+                    localUid = localUid,
+                    googleIdToken = googleIdToken,
+                    consentAcceptedAtEpochMs = System.currentTimeMillis(),
+                )
+                result.exceptionOrNull()?.let { e ->
+                    _uiState.update {
+                        it.copy(cloudSyncError = "You're signed in on this phone, but cloud backup couldn't connect: ${e.message}")
+                    }
+                }
+                result.isSuccess
+            } else {
+                ZeroTaxApiSessionManager.resume(localUid)
+            }
+            if (ready) {
+                syncVaultToApi()
+                restoreVaultFromApi()
+            }
         }
     }
 
@@ -1641,6 +1670,8 @@ class ZeroTaxViewModel : ViewModel() {
     fun syncVaultToApi() {
         val authState = _uiState.value.authSessionState
         val user = (authState as? AuthSessionState.Authenticated)?.user ?: return
+        // Only with a real API session; local-only accounts have none.
+        if (!ZeroTaxApiSessionManager.hasActiveSession()) return
 
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isCloudSyncing = true, cloudSyncError = null) }
@@ -1823,6 +1854,8 @@ class ZeroTaxViewModel : ViewModel() {
     fun restoreVaultFromApi() {
         val authState = _uiState.value.authSessionState
         val user = (authState as? AuthSessionState.Authenticated)?.user ?: return
+        // Only with a real API session; local-only accounts have none.
+        if (!ZeroTaxApiSessionManager.hasActiveSession()) return
 
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {

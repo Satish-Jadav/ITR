@@ -26,6 +26,8 @@ import `in`.zerotax.app.viewmodel.ZeroTaxViewModel
 import `in`.zerotax.core.database.SqlCipherHardwareVaultBuilder
 import `in`.zerotax.core.model.AuthSessionState
 import `in`.zerotax.core.security.ZeroTaxAuthSecurityManager
+import `in`.zerotax.core.security.network.ZeroTaxApiSessionManager
+import `in`.zerotax.app.security.PlayIntegrityTokenProvider
 import `in`.zerotax.feature.portalbridge.ItdTransactionFetcher
 
 class MainActivity : FragmentActivity() {
@@ -33,6 +35,11 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         ZeroTaxAuthSecurityManager.init(applicationContext)
+        ZeroTaxApiSessionManager.init(applicationContext)
+        if (ZeroTaxApiSessionManager.integrityTokenProvider == null) {
+            ZeroTaxApiSessionManager.integrityTokenProvider =
+                runCatching { PlayIntegrityTokenProvider(applicationContext) }.getOrNull()
+        }
 
         runCatching {
             ItdTransactionFetcher.databaseInstance =
@@ -155,34 +162,36 @@ class MainActivity : FragmentActivity() {
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
 
+        // Without a biometric-bound cipher there is nothing that proves a match,
+        // so there is no unlock: the user signs in with their password instead.
         val biometricCipher = runCatching {
             SqlCipherHardwareVaultBuilder.createCipherForBiometricAuth()
         }.getOrNull()
+        if (biometricCipher == null) {
+            viewModel.reportBiometricUnavailable()
+            return
+        }
 
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 super.onAuthenticationSucceeded(result)
-                val authenticatedCipher = result.cryptoObject?.cipher ?: biometricCipher
-                viewModel.signInWithBiometrics(authenticatedCipher)
+                // Only the cipher the prompt hands back has been unlocked by the match.
+                viewModel.signInWithBiometrics(result.cryptoObject?.cipher)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
                 if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
-                    viewModel.signInWithBiometrics(null)
+                    viewModel.reportBiometricUnavailable()
                 }
             }
         }
 
         val prompt = BiometricPrompt(this, executor, callback)
         try {
-            if (biometricCipher != null) {
-                prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(biometricCipher))
-            } else {
-                prompt.authenticate(promptInfo)
-            }
+            prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(biometricCipher))
         } catch (e: Exception) {
-            viewModel.signInWithBiometrics(null)
+            viewModel.reportBiometricUnavailable()
         }
     }
 }

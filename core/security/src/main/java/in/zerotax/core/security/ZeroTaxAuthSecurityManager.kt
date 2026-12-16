@@ -24,76 +24,65 @@ object ZeroTaxAuthSecurityManager {
     private var activeUserSession: UserAuthProfile? = null
 
     // Local secure user repository (local persistent state)
-    private val localUserRegistry = mutableMapOf<String, StoredUserRecord>()
+    private val localUserRegistry = java.util.concurrent.ConcurrentHashMap<String, StoredUserRecord>()
+
+    // Encrypted on-device account list. Null until init() and in JVM unit tests,
+    // where accounts live in memory only.
+    @Volatile
+    private var registryStore: EncryptedAuthRegistryStore? = null
 
     @Volatile
-    private var appContext: android.content.Context? = null
+    private var lastEnrolledEmail: String? = null
+
+    @Volatile
+    private var firstLoginCompleted: Boolean = false
 
     fun init(context: android.content.Context) {
-        appContext = context.applicationContext
-        loadPersistedUsers()
+        val prefs = context.applicationContext.getSharedPreferences(
+            EncryptedAuthRegistryStore.PREFS_FILE, android.content.Context.MODE_PRIVATE
+        )
+        attachStore(EncryptedAuthRegistryStore(prefs, AesGcmStringSealer { AuthRegistryKeystoreKey.getOrCreate() }))
     }
 
-    private fun loadPersistedUsers() {
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        for ((email, recordJson) in prefs.all) {
-            if (recordJson is String) {
-                try {
-                    val obj = org.json.JSONObject(recordJson)
-                    localUserRegistry[email] = StoredUserRecord(
-                        uid = obj.getString("uid"),
-                        email = obj.getString("email"),
-                        displayName = obj.getString("displayName"),
-                        passwordHash = obj.getString("passwordHash"),
-                        salt = obj.getString("salt"),
-                        authProvider = AuthProvider.valueOf(obj.getString("authProvider")),
-                        isVerified = obj.getBoolean("isVerified"),
-                        pan = obj.optString("pan").takeIf { it.isNotBlank() }
-                    )
-                } catch (_: Exception) {}
-            }
+    /** Loads accounts from [store]. Public for tests; the app calls [init]. */
+    @Synchronized
+    fun attachStore(store: EncryptedAuthRegistryStore) {
+        val snapshot = runCatching { store.load() }.getOrElse { EncryptedAuthRegistryStore.Snapshot() }
+        registryStore = store
+        localUserRegistry.clear()
+        localUserRegistry.putAll(snapshot.users)
+        lastEnrolledEmail = snapshot.lastEnrolledEmail
+        firstLoginCompleted = snapshot.firstLoginCompleted
+    }
+
+    @Synchronized
+    private fun saveRegistry() {
+        val store = registryStore ?: return
+        // If the Keystore can't encrypt, keep the account in memory for this run
+        // rather than write PAN or password hashes in plaintext.
+        runCatching {
+            store.save(
+                EncryptedAuthRegistryStore.Snapshot(
+                    users = localUserRegistry.toMap(),
+                    lastEnrolledEmail = lastEnrolledEmail,
+                    firstLoginCompleted = firstLoginCompleted
+                )
+            )
         }
     }
 
     private fun persistUser(record: StoredUserRecord) {
         localUserRegistry[record.email] = record
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        val obj = org.json.JSONObject().apply {
-            put("uid", record.uid)
-            put("email", record.email)
-            put("displayName", record.displayName)
-            put("passwordHash", record.passwordHash)
-            put("salt", record.salt)
-            put("authProvider", record.authProvider.name)
-            put("isVerified", record.isVerified)
-            if (!record.pan.isNullOrBlank()) {
-                put("pan", record.pan)
-            }
-        }
-        prefs.edit().putString(record.email, obj.toString()).apply()
+        saveRegistry()
     }
 
     fun markFirstLoginCompleted(record: StoredUserRecord) {
-        val ctx = appContext ?: return
-        val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-        prefs.edit()
-            .putBoolean("has_completed_first_login", true)
-            .putString("last_enrolled_user_email", record.email)
-            .putString("last_enrolled_pan", record.pan ?: "")
-            .putString("last_enrolled_name", record.displayName)
-            .apply()
+        firstLoginCompleted = true
+        lastEnrolledEmail = record.email
+        saveRegistry()
     }
 
-    fun hasCompletedFirstLogin(): Boolean {
-        val ctx = appContext
-        if (ctx != null) {
-            val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-            if (prefs.getBoolean("has_completed_first_login", false)) return true
-        }
-        return localUserRegistry.isNotEmpty()
-    }
+    fun hasCompletedFirstLogin(): Boolean = firstLoginCompleted || localUserRegistry.isNotEmpty()
 
     data class StoredUserRecord(
         val uid: String,
@@ -107,13 +96,9 @@ object ZeroTaxAuthSecurityManager {
     )
 
     fun getLastEnrolledUser(): StoredUserRecord? {
-        val ctx = appContext
-        if (ctx != null) {
-            val prefs = ctx.getSharedPreferences("zt_auth_users_vault", android.content.Context.MODE_PRIVATE)
-            val email = prefs.getString("last_enrolled_user_email", null)
-            if (!email.isNullOrBlank() && localUserRegistry.containsKey(email)) {
-                return localUserRegistry[email]
-            }
+        val email = lastEnrolledEmail
+        if (!email.isNullOrBlank()) {
+            localUserRegistry[email]?.let { return it }
         }
         return localUserRegistry.values.firstOrNull()
     }
@@ -129,6 +114,8 @@ object ZeroTaxAuthSecurityManager {
     fun linkPanToActiveUser(pan: String) {
         val cleanPan = pan.trim().uppercase()
         val current = activeUserSession ?: return
+        // A PAN signs in only one account on this phone.
+        if (localUserRegistry.values.any { it.uid != current.uid && it.pan.equals(cleanPan, ignoreCase = true) }) return
         val existing = localUserRegistry[current.email]
         if (existing != null) {
             val updated = existing.copy(pan = cleanPan)
@@ -152,30 +139,22 @@ object ZeroTaxAuthSecurityManager {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
         }
 
-        // Look up by Email key or by PAN field across records
+        // Look up by Email key or by PAN field across records. An unknown PAN or email
+        // never creates an account here: that used to let anyone type any PAN with any
+        // password and be signed in as that taxpayer.
         val existing = localUserRegistry[loginId.lowercase()]
             ?: localUserRegistry.values.find { it.pan.equals(loginId, ignoreCase = true) }
-            ?: if (isPan) {
-                val cleanPan = loginId.uppercase()
-                val salt = java.util.UUID.randomUUID().toString()
-                val hash = hashPassword(passwordRaw, salt)
-                val newRecord = StoredUserRecord(
-                    uid = "usr_" + cleanPan.lowercase(),
-                    email = "${cleanPan.lowercase()}@zerotax.in",
-                    displayName = "Taxpayer $cleanPan",
-                    passwordHash = hash,
-                    salt = salt,
-                    authProvider = AuthProvider.EMAIL_PASSWORD,
-                    isVerified = true,
-                    pan = cleanPan
+            ?: return@withContext Result.failure(
+                IllegalArgumentException(
+                    if (isPan) "No account on this phone uses that PAN. Please sign up first."
+                    else "No account found for that email. Please sign up first."
                 )
-                persistUser(newRecord)
-                newRecord
-            } else {
-                return@withContext Result.failure(
-                    IllegalArgumentException("No account found for '$loginId'. Please sign up first.")
-                )
-            }
+            )
+        if (existing.authProvider != AuthProvider.EMAIL_PASSWORD || existing.passwordHash.isBlank()) {
+            return@withContext Result.failure(
+                IllegalArgumentException("This account signs in with Google. Please use Continue with Google.")
+            )
+        }
 
         val computedHash = hashPassword(passwordRaw, existing.salt)
         if (computedHash != existing.passwordHash) {
@@ -219,6 +198,14 @@ object ZeroTaxAuthSecurityManager {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
         }
 
+        // Signing up again must not overwrite someone's account or claim their PAN.
+        if (localUserRegistry.containsKey(email)) {
+            return@withContext Result.failure(IllegalArgumentException("An account with this email already exists on this phone. Please sign in."))
+        }
+        if (!cleanPan.isNullOrBlank() && localUserRegistry.values.any { it.pan.equals(cleanPan, ignoreCase = true) }) {
+            return@withContext Result.failure(IllegalArgumentException("This PAN is already linked to an account on this phone. Please sign in."))
+        }
+
         val salt = generateRandomSalt()
         val hash = hashPassword(passwordRaw, salt)
         val uid = "usr_${UUID.nameUUIDFromBytes(email.toByteArray())}"
@@ -260,6 +247,19 @@ object ZeroTaxAuthSecurityManager {
             return@withContext Result.failure(IllegalArgumentException("Invalid Google Account email."))
         }
 
+        if (idToken.isBlank()) {
+            return@withContext Result.failure(SecurityException("Google sign-in returned no ID token."))
+        }
+        // A Google sign-in must not take over an account made with a password on
+        // this device: that would let anyone holding a Google account with the
+        // same address skip the password and get the linked PAN.
+        val existing = localUserRegistry[cleanedEmail]
+        if (existing != null && existing.authProvider != AuthProvider.GOOGLE) {
+            return@withContext Result.failure(
+                SecurityException("This email already has a ZeroTax password account. Sign in with your password.")
+            )
+        }
+
         val uid = "goog_${UUID.nameUUIDFromBytes(cleanedEmail.toByteArray())}"
         val userRecord = StoredUserRecord(
             uid = uid,
@@ -269,7 +269,7 @@ object ZeroTaxAuthSecurityManager {
             salt = "GOOGLE_SALT",
             authProvider = AuthProvider.GOOGLE,
             isVerified = true,
-            pan = localUserRegistry[cleanedEmail]?.pan
+            pan = existing?.pan
         )
         persistUser(userRecord)
         markFirstLoginCompleted(userRecord)
@@ -313,47 +313,33 @@ object ZeroTaxAuthSecurityManager {
         }.getOrDefault(false)
     }
 
-    suspend fun signInWithBiometrics(cipher: javax.crypto.Cipher? = null): Result<UserAuthProfile> = withContext(Dispatchers.Default) {
-        if (cipher != null && !verifyBiometricCipher(cipher)) {
+    /**
+     * Unlocks the last enrolled account on this device. Requires the cipher that
+     * BiometricPrompt returns for a key that only works after a strong biometric
+     * match; without it there is no proof that a biometric check happened.
+     */
+    suspend fun signInWithBiometrics(cipher: javax.crypto.Cipher?): Result<UserAuthProfile> = withContext(Dispatchers.Default) {
+        if (!verifyBiometricCipher(cipher)) {
             return@withContext Result.failure(
-                SecurityException("Hardware CryptoObject verification failed: KeyStore cipher was not authorized by biometric hardware.")
+                SecurityException("Biometric unlock was not confirmed by the device. Sign in with your password.")
             )
         }
-        // If an existing session exists, refresh it; otherwise restore enrolled account
-        val current = activeUserSession
-        if (current != null) {
-            val refreshed = current.copy(lastLoginEpochMs = System.currentTimeMillis())
-            activeUserSession = refreshed
-            Result.success(refreshed)
-        } else {
-            val enrolled = getLastEnrolledUser()
-            if (enrolled != null) {
-                val bioProfile = UserAuthProfile(
-                    uid = enrolled.uid,
-                    email = enrolled.email,
-                    displayName = enrolled.displayName,
-                    photoUrl = null,
-                    authProvider = AuthProvider.BIOMETRIC_VAULT,
-                    isEmailVerified = enrolled.isVerified,
-                    lastLoginEpochMs = System.currentTimeMillis(),
-                    primaryPanLinked = enrolled.pan
-                )
-                activeUserSession = bioProfile
-                Result.success(bioProfile)
-            } else {
-                val bioProfile = UserAuthProfile(
-                    uid = "bio_${UUID.randomUUID().toString().take(8)}",
-                    email = "biometric.user@zerotax.local",
-                    displayName = "Biometric Vault User",
-                    photoUrl = null,
-                    authProvider = AuthProvider.BIOMETRIC_VAULT,
-                    isEmailVerified = true,
-                    lastLoginEpochMs = System.currentTimeMillis()
-                )
-                activeUserSession = bioProfile
-                Result.success(bioProfile)
-            }
-        }
+        val enrolled = getLastEnrolledUser()
+            ?: return@withContext Result.failure(
+                IllegalStateException("No account is set up for biometric unlock on this device. Sign in first.")
+            )
+        val bioProfile = UserAuthProfile(
+            uid = enrolled.uid,
+            email = enrolled.email,
+            displayName = enrolled.displayName,
+            photoUrl = null,
+            authProvider = AuthProvider.BIOMETRIC_VAULT,
+            isEmailVerified = enrolled.isVerified,
+            lastLoginEpochMs = System.currentTimeMillis(),
+            primaryPanLinked = enrolled.pan
+        )
+        activeUserSession = bioProfile
+        Result.success(bioProfile)
     }
 
     fun signOut() {

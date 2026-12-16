@@ -61,7 +61,8 @@ jobs:
         run: ./gradlew :core:database:assembleDebug :core:security:assembleDebug
 
       - name: Build Compact Release APK with R8 Full Mode
-        run: ./gradlew :app:assembleRelease
+        # Test build: signed with a throwaway debug key unless release keystore secrets are set.
+        run: ./gradlew :app:assembleRelease -Pzerotax.allowDebugSignedRelease=true
 
       - name: Locate Generated Release APK
         id: find_apk

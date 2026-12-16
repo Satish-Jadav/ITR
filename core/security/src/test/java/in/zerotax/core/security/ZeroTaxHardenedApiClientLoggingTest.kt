@@ -89,11 +89,14 @@ class ZeroTaxHardenedApiClientLoggingTest {
 
     @Test
     fun testHttp500RecordsDiagnosticHint() {
-        mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(500)
-                .setBody("""{"error":"Internal server crash"}""")
-        )
+        // The client retries a 5xx up to 3 times, so the server answers 500 each time.
+        repeat(3) {
+            mockServer.enqueue(
+                MockResponse()
+                    .setResponseCode(500)
+                    .setBody("""{"error":"Internal server crash"}""")
+            )
+        }
 
         val serverUrl = mockServer.url("/api/v1/crash").toString()
         ZeroTaxHardenedApiClient.apiBaseUrl = mockServer.url("/").toString().removeSuffix("/")
