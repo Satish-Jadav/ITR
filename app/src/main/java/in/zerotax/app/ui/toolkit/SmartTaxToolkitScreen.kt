@@ -73,6 +73,7 @@ enum class ToolkitTab(val label: String, val icon: ImageVector) {
     FORM_15G_15H("Form 15G/H Zero-TDS", Icons.Default.Security),
     RESIDENTIAL_STATUS("NRI & Family Arbitrage", Icons.Default.Public),
     REFUND_AUDIT_244A("Refund 244A & GST", Icons.Default.Gavel),
+    AFTER_FILING("143(1) Check & Refund Status", Icons.Default.TaskAlt),
     SCHEDULE_AL_WEALTH("Schedule AL & Wealth", Icons.Default.AccountBalance),
     CORPORATE_SUITE("ITR-5/6/7 Corporate", Icons.Default.Domain)
 }
@@ -589,6 +590,20 @@ fun SmartTaxToolkitScreen(
                     ToolkitTab.FORM_15G_15H -> Form15GOr15HZeroTdsView(pan = pan)
                     ToolkitTab.RESIDENTIAL_STATUS -> ResidentialStatusAndFamilyArbitrageView()
                     ToolkitTab.REFUND_AUDIT_244A -> RefundAuditAndGstView()
+                    ToolkitTab.AFTER_FILING -> {
+                        val st = liveUiState
+                        val result = st?.let { if (it.selectedRegime == `in`.zerotax.core.model.TaxRegime.OLD_REGIME) it.oldRegimeResult else it.newRegimeResult }
+                        AfterFilingView(
+                            pan = pan,
+                            filed = FiledReturnFigures(
+                                grossTotalIncome = result?.grossTotalIncome ?: grossSalary,
+                                deductions = result?.totalChapterVIADeductions ?: 0L,
+                                taxPayable = result?.totalTaxLiabilityRounded288B ?: taxLiability,
+                                tds = st?.let { it.tdsDeposited26As + it.otherTdsCredits.sumOf { c -> c.tds } } ?: tdsClaimed,
+                                challanTax = st?.totalTaxPaidViaChallan ?: 0L
+                            )
+                        )
+                    }
                     ToolkitTab.SCHEDULE_AL_WEALTH -> ScheduleAlAndWealthView()
                     ToolkitTab.CORPORATE_SUITE -> CorporateAndTrustSuiteContent(pan = pan)
                 }
