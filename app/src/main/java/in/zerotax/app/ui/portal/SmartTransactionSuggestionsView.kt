@@ -52,46 +52,11 @@ fun SmartTransactionSuggestionsView(
     val fetcher = remember { ItdTransactionFetcher() }
     val isDark = isSystemInDarkTheme()
 
-    val defaultInitialRecords = remember {
-        listOf(
-            AisTransactionRecord(
-                transactionId = "AIS-SAL-2026-001",
-                category = AisCategory.SALARY,
-                reportingEntity = "INFOSYS LIMITED",
-                accountOrFolioNumber = "BLRP01234F",
-                grossAmount = 892173L,
-                tdsWithheld = 0L,
-                quarterOrDate = "Q4 / FY 2025-26",
-                suggestedSchedule = "Salary"
-            ),
-            AisTransactionRecord(
-                transactionId = "AIS-INT-2026-002",
-                category = AisCategory.SAVINGS_INTEREST,
-                reportingEntity = "STATE BANK OF INDIA",
-                accountOrFolioNumber = "SB-4981928371",
-                grossAmount = 4472L,
-                tdsWithheld = 0L,
-                quarterOrDate = "FY 2025-26 Annual",
-                suggestedSchedule = "Other Sources (OS)"
-            ),
-            AisTransactionRecord(
-                transactionId = "26AS-DIV-2026-003",
-                category = AisCategory.DIVIDENDS,
-                reportingEntity = "INFOSYS LIMITED (DIVIDEND)",
-                accountOrFolioNumber = "FOLIO-89421",
-                grossAmount = 2450L,
-                tdsWithheld = 245L,
-                quarterOrDate = "Q3 / FY 2025-26",
-                suggestedSchedule = "Schedule OS (Sec 56(2)(i))"
-            )
-        )
-    }
-
     var isLoadingMore by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf(1) }
     var hasMorePages by remember { mutableStateOf(false) }
-    var transactions by remember { mutableStateOf<List<AisTransactionRecord>>(defaultInitialRecords) }
-    var smartNudges by remember { mutableStateOf<List<SmartTransactionNudge>>(fetcher.generateSmartNudges(defaultInitialRecords)) }
+    var transactions by remember { mutableStateOf<List<AisTransactionRecord>>(emptyList()) }
+    var smartNudges by remember { mutableStateOf<List<SmartTransactionNudge>>(emptyList()) }
     var showForm60Dialog by remember { mutableStateOf(false) }
 
     // Form 60 state
@@ -106,9 +71,11 @@ fun SmartTransactionSuggestionsView(
     var agriIncome by remember { mutableStateOf("0") }
     var isForm60Applied by remember { mutableStateOf(false) }
 
+    val panIsValid = pan.matches(Regex("^[A-Z]{5}[0-9]{4}[A-Z]$"))
+
     LaunchedEffect(pan) {
-        val targetPan = if (pan.length == 10) pan else "BZRPJ9498J"
-        val result = fetcher.fetchAisTransactionsPaged(pan = targetPan, page = 1, pageSize = 20)
+        if (!panIsValid) return@LaunchedEffect
+        val result = fetcher.fetchAisTransactionsPaged(pan = pan, page = 1, pageSize = 20)
         if (result.isSuccess) {
             val (list, more) = result.getOrNull() ?: Pair(emptyList(), false)
             if (list.isNotEmpty()) {
@@ -120,12 +87,11 @@ fun SmartTransactionSuggestionsView(
     }
 
     val loadNextPage: () -> Unit = {
-        if (!isLoadingMore && hasMorePages) {
+        if (!isLoadingMore && hasMorePages && panIsValid) {
             scope.launch {
                 isLoadingMore = true
                 val nextPage = currentPage + 1
-                val targetPan = if (pan.length == 10) pan else "BZRPJ9498J"
-                val result = fetcher.fetchAisTransactionsPaged(pan = targetPan, page = nextPage, pageSize = 20)
+                val result = fetcher.fetchAisTransactionsPaged(pan = pan, page = nextPage, pageSize = 20)
                 if (result.isSuccess) {
                     val (list, more) = result.getOrNull() ?: Pair(emptyList(), false)
                     transactions = transactions + list
@@ -325,10 +291,23 @@ fun SmartTransactionSuggestionsView(
                 // Smart Nudges Card Section
                 item {
                     Text(
-                        text = "Auto-Applied Tax Benefits & Exemptions",
+                        text = "Tax Benefits to Check",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.height(8.dp))
+                }
+
+                if (transactions.isEmpty()) {
+                    item {
+                        Text(
+                            text = if (panIsValid)
+                                "No AIS transactions yet. Sync with the e-Filing portal and the transactions it reports will show here."
+                            else "Add your PAN first, then sync with the e-Filing portal to see your AIS transactions.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
                 }
 
                 items(smartNudges) { nudge ->
@@ -350,7 +329,7 @@ fun SmartTransactionSuggestionsView(
                                     text = nudge.title,
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
                                 )
-                                StatutoryBadge(text = "Auto-Claimed", tone = BadgeTone.SUCCESS)
+                                StatutoryBadge(text = "Suggested", tone = BadgeTone.NEUTRAL)
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
@@ -504,7 +483,7 @@ fun SmartTransactionSuggestionsView(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${transactions.size} Verified Matches Detected",
+                                        text = "${transactions.size} transactions from AIS",
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                     Text(

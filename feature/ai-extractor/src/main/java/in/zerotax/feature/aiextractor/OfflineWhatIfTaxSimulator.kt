@@ -307,36 +307,6 @@ object OfflineWhatIfTaxSimulator {
         )
     }
 
-    private fun parseAmountFromQuery(query: String): Long {
-        val q = query.replace(",", "").lowercase()
-
-        // Check for Lakhs / Lacs
-        val lakhMatch = Regex("""([0-9]+(?:\.[0-9]+)?)\s*(?:lakh|lac)""").find(q)
-        if (lakhMatch != null) {
-            val num = lakhMatch.groupValues[1].toDoubleOrNull() ?: 0.0
-            return (num * 1_00_000.0).toLong()
-        }
-
-        // Check for K (Thousands)
-        val kMatch = Regex("""([0-9]+(?:\.[0-9]+)?)\s*(?:k|thousand)""").find(q)
-        if (kMatch != null) {
-            val num = kMatch.groupValues[1].toDoubleOrNull() ?: 0.0
-            return (num * 1_000.0).toLong()
-        }
-
-        // Check for Crores
-        val crMatch = Regex("""([0-9]+(?:\.[0-9]+)?)\s*(?:cr|crore)""").find(q)
-        if (crMatch != null) {
-            val num = crMatch.groupValues[1].toDoubleOrNull() ?: 0.0
-            return (num * 1_00_00_000.0).toLong()
-        }
-
-        // Check for raw number
-        val rawNumberMatch = Regex("""\b([0-9]{4,9})\b""").find(q)
-        if (rawNumberMatch != null) {
-            return rawNumberMatch.groupValues[1].toLongOrNull() ?: 0L
-        }
-
-        return 0L
-    }
+    /** Reads the rupee amount, ignoring section numbers such as 80C or 80CCD(1B). */
+    private fun parseAmountFromQuery(query: String): Long = CopilotQueryParser.parseAmount(query)
 }

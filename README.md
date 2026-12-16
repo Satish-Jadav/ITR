@@ -23,7 +23,7 @@
 - **WP-07 (PDF Unlocker & Parsers):** Bank customer-ID / account password permutations, Form 16 Part B Chapter VI-A extraction, CAMS/KFintech/Zerodha CAS parser, E*TRADE/Schwab/1042-S parser, and offline CA computation PDF exporter.
 - **WP-08 (On-Device AI Extractor):** Form 16 Part B parser, Rent / 80D / 80G Form 10BE receipt extractor, 25-row batch bank narration classifier, and 6 Indic vernacular locales (`en-IN`, `hi-IN`, `gu-IN`, `mr-IN`, `ta-IN`, `te-IN`).
 - **WP-09 (RBI Account Aggregator):** In-memory ReBIT Sahamati `DEPOSIT` and `MUTUAL_FUNDS`/`EQUITIES` parser with volatile RAM zeroing and 1-tap FIP consent revocation manager.
-- **WP-10 (Portal Bridge & UPI Challan 280):** Deep-link builder (`upi://pay` Major 0021 / Minor 300) with BSR/CIN validation, 1-tap CBDT JSON upload, Aadhaar OTP e-Verify bridge, AIS feedback submitter, and post-filing CPC status poller.
+- **WP-10 (Portal Bridge & UPI Challan 280):** Deep-link builder (`upi://pay` Major 0021 / Minor 300) with BSR/CIN validation, ITR JSON export for upload on the e-Filing portal, AIS feedback helper, and post-filing CPC status poller.
 - **WP-11 (Jetpack Compose UI & Security):** `IndianCurrencyFormatter`, 5-minute scoped `FLAG_SECURE` override helper, DPDP Section 6 multilingual consent card, cropped PDF disambiguation card, Section 205 employer TDS shield card, and presumptive slider.
 - **WP-12 (CI/CD Pipeline):** Multi-branch GitHub Actions CI workflow triggering on `master`, `main`, and `release/*`.
 
@@ -43,10 +43,9 @@
   5. *Direct Refund Bank Pre-Validation:* Verifies that designated refund bank accounts are active for ECS credit.
   6. *Deductions Cap vs. Gross Total Income:* Asserts Section 80A(2) compliance.
 
-### 3. 🌐 Direct In-App ITD Portal Filing Suite & Instant Aadhaar OTP e-Verification
-- **Section 139(1) Direct Submission:** Transmits schema-compliant CBDT JSON directly from the device to the official ITD gateway (`https://eportal.incometax.gov.in`) over hardware TLS in `< 30 seconds`.
-- **Instant Aadhaar OTP e-Verification u/s 140A:** Fetches OTP and completes verification entirely within the app, generating the official 15-digit ITR-V acknowledgement number without requiring external browser logins.
-- **Ephemeral Session Security:** Auth tokens and session cookies are cryptographically wiped from RAM within 500ms of transaction completion per DPDP Act Section 12(3).
+### 3. 🌐 Return Preparation for the ITD e-Filing Portal
+- **ITR JSON you file yourself:** The app builds and checks the ITR-1 JSON, then saves it to a file you choose. You upload it on `https://eportal.incometax.gov.in` (e-File > Income Tax Returns > File Income Tax Return), submit, and e-verify there within 30 days. The app does not file or e-verify returns, and never shows an acknowledgement number it did not receive from the ITD.
+- **Ephemeral Session Security:** Auth tokens and session cookies are wiped from RAM after use per DPDP Act Section 12(3).
 
 ### 4. 🛠️ Smart Tax Toolkit (9 Value-Add Industry Tools)
 - **HRA Exemption Maximizer & Rent Receipt Generator (Rule 2A):** Real-time Least-of-3 calculation (Actual HRA, Rent minus 10% Basic, 50%/40% Metro cap) with mandatory Landlord PAN alerts (>₹1L/year) and 1-tap 12-month revenue-stamped rent receipt pack generation for employer HR.
@@ -143,7 +142,7 @@ The application enforces a strict directed acyclic graph (DAG) across modules wi
 
 ## 🔒 Privacy & Statutory Compliance
 
-- **Zero Cloud Egress (0B):** All PDF parsing, optical character structuring, and tax calculations execute entirely within the mobile device. No financial data is ever transmitted to marketing servers or third-party brokers.
+- **On-device processing:** PDF parsing and tax calculations run on the phone. Optional encrypted backups and return checks go only to the ZeroTax API (`https://api-zerotax-itr.vercel.app`); no financial data is sent to marketing servers or third-party brokers.
 - **UIDAI Section 29 Compliance:** Aadhaar numbers are redacted at byte-level using the Verhoeff checksum algorithm into `[Aadhaar Redacted]` before entering SQLite or memory caches.
 - **DPDP Act 2023 Section 12(3) Right to Erasure:** A 1-tap *"Shred Local Tax Vault"* action executes a DOD 5220.22-M compliant random byte overwrite across all database pages, journals, and cache files, followed by deletion of the Android Keystore master wrapping key in `< 300ms`.
 - **Hardware-Backed Screen Protection:** `WindowManager.LayoutParams.FLAG_SECURE` is active across all screens, blocking screenshots and blanking out preview thumbnails in Android Recents.

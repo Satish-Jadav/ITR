@@ -97,42 +97,33 @@ object CbdtItr1JsonCompiler {
         refundOrPayableObj.put("BalanceTaxPayable", taxPayable)
         formItr1.put("RefundOrPayable", refundOrPayableObj)
 
-        // 7. Bank Account Details for Electronic Credit of Refund
-        val bankObj = JSONObject()
-        val bank = bankAccount ?: BankAccountDetails(
-            bankName = "State Bank of India",
-            accountNumber = "XXXXXX1234",
-            ifscCode = "SBIN0001234",
-            accountType = "SAVINGS",
-            isRefundAccount = true,
-            isPreValidated = true
-        )
-        bankObj.put("BankName", bank.bankName)
-        bankObj.put("AccountNumber", bank.accountNumber)
-        bankObj.put("IFSC", bank.ifscCode)
-        bankObj.put("AccountType", bank.accountType)
-        bankObj.put("SelectedForRefund", if (bank.isRefundAccount) "Y" else "N")
-        bankObj.put("PreValidatedFlag", if (bank.isPreValidated) "Y" else "N")
-        formItr1.put("RefundBankAccount", bankObj)
+        // 7. Bank account for the refund: only the account the taxpayer gave, never a placeholder.
+        bankAccount?.let { bank ->
+            val bankObj = JSONObject()
+            bankObj.put("BankName", bank.bankName)
+            bankObj.put("AccountNumber", bank.accountNumber)
+            bankObj.put("IFSC", bank.ifscCode)
+            bankObj.put("AccountType", bank.accountType)
+            bankObj.put("SelectedForRefund", if (bank.isRefundAccount) "Y" else "N")
+            bankObj.put("PreValidatedFlag", if (bank.isPreValidated) "Y" else "N")
+            formItr1.put("RefundBankAccount", bankObj)
+        }
 
-        // 8. Taxpayer Verification Declaration u/s 140
-        val verDecl = JSONObject()
-        val dec = declaration ?: TaxpayerDeclaration(
-            fullName = "Taxpayer",
-            pan = pan,
-            place = "Bengaluru",
-            capacity = "SELF"
-        )
-        verDecl.put("DeclarationName", dec.fullName)
-        verDecl.put("FatherName", dec.fatherName)
-        verDecl.put("DeclarationPAN", dec.pan)
-        verDecl.put("DeclarationPlace", dec.place)
-        verDecl.put("DeclarationCapacity", dec.capacity)
-        verDecl.put("DeclarationDate", dec.filingDate)
-        formItr1.put("Verification", verDecl)
+        // 8. Verification details: only what the taxpayer gave. The declaration itself is theirs to make.
+        declaration?.let { dec ->
+            val verDecl = JSONObject()
+            verDecl.put("DeclarationName", dec.fullName)
+            verDecl.put("FatherName", dec.fatherName)
+            verDecl.put("DeclarationPAN", dec.pan)
+            verDecl.put("DeclarationPlace", dec.place)
+            verDecl.put("DeclarationCapacity", dec.capacity)
+            verDecl.put("DeclarationDate", dec.filingDate)
+            formItr1.put("Verification", verDecl)
+        }
 
         root.put("ITR1", formItr1)
-        root.put("SchemaVersion", "AY2026-27_v1.0")
+        // This is ZeroTax's own preview layout, not the CBDT upload format; see official.OfficialItr1Compiler.
+        root.put("SchemaVersion", "ZeroTax-preview-AY2026-27")
         root.put("CompiledBy", "ZeroTax-Deterministic-Engine")
         return root.toString(2)
     }

@@ -15,6 +15,7 @@ import `in`.zerotax.app.ui.components.IndianCurrencyFormatter
 import `in`.zerotax.feature.aiextractor.OfflineWhatIfTaxSimulator
 import `in`.zerotax.feature.aiextractor.ChatMessage
 import `in`.zerotax.feature.aiextractor.ChatSender
+import `in`.zerotax.feature.aiextractor.ChatStep
 import `in`.zerotax.feature.aiextractor.ConversationalTaxFilingBot
 import `in`.zerotax.feature.aiextractor.OptimizedTaxCopilotChatbotEngine
 import `in`.zerotax.core.model.CopilotActionCardData
@@ -29,6 +30,13 @@ import `in`.zerotax.core.security.network.ZeroTaxHardenedApiClient
 import `in`.zerotax.core.taxengine.calculator.DeterministicIndianTaxEngine
 import `in`.zerotax.core.taxengine.calculator.RegimeComputationResult
 import `in`.zerotax.core.taxengine.calculator.TaxpayerFinancialInput
+import `in`.zerotax.core.taxengine.compiler.official.ChallanEntry
+import `in`.zerotax.core.taxengine.compiler.official.OfficialReturnPrefill
+import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
+import `in`.zerotax.core.taxengine.compiler.official.ReturnProfile
+import `in`.zerotax.core.taxengine.compiler.official.ReturnTdsCredit
+import `in`.zerotax.core.taxengine.importer.Form26AsTextParser
+import `in`.zerotax.core.taxengine.compiler.official.SoftwareIdentity
 import `in`.zerotax.core.taxengine.reconciliation.DeterministicReconciler
 import `in`.zerotax.core.taxengine.routing.DeterministicItrFormRouter
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +67,33 @@ data class AuditEntryUiModel(
     val timestampFormatted: String
 )
 
+/**
+ * Details the official ITR schema needs that the rest of the app doesn't collect. Each one is
+ * asked for only when the return can't be built without it.
+ */
+enum class ReturnDetailField(val label: String, val hint: String) {
+    DATE_OF_BIRTH("Date of birth", "YYYY-MM-DD"),
+    FATHER_NAME("Father's name", "As on your PAN card"),
+    FLAT_OR_DOOR("Flat or door number", "Flat 4, Building name"),
+    LOCALITY("Locality or area", "Kothrud"),
+    CITY("City or district", "Pune"),
+    STATE_CODE("State code", "Two digits, for example 19 for Maharashtra"),
+    PIN_CODE("PIN code", "6 digits"),
+    VERIFICATION_PLACE("Place of verification", "City where you sign"),
+    PROFESSION_NAME("Profession", "For 44ADA, for example Software consultant"),
+    PROFESSION_CODE("44ADA profession code", "5 digits from the ITR-4 code list, for example 14001")
+}
+
+/** TDS on something other than salary (bank interest, fees, rent), as read from Form 26AS. */
+data class OtherTdsCredit(
+    val deductorName: String,
+    val tan: String,
+    /** Section as 26AS prints it, for example "194A". */
+    val section: String,
+    val amountPaid: Long,
+    val tds: Long
+)
+
 data class ZeroTaxUiState(
     val currentTap: OnboardingTap? = OnboardingTap.Tap1IdentityConsent,
     val selectedWorkspaceTab: WorkspaceTab = WorkspaceTab.Filing,
@@ -75,6 +110,12 @@ data class ZeroTaxUiState(
     val section80CCD1BNps: Long = 0L,
     val homeLoanInterestSec24b: Long = 0L,
     val savingsInterestRupees: Long = 0L,
+    /** Fixed and recurring deposit interest. Kept apart from savings interest, since 80TTA covers savings only. */
+    val fixedDepositInterestRupees: Long = 0L,
+    /** Section 80D premium for parents (₹25,000, or ₹50,000 when a parent is 60 or older). */
+    val section80DParents: Long = 0L,
+    /** Section 80E education loan interest (old regime only). */
+    val section80EEducationLoan: Long = 0L,
     val bankAccount: BankAccountDetails = BankAccountDetails(
         bankName = "",
         accountNumber = "",
@@ -87,6 +128,10 @@ data class ZeroTaxUiState(
     val taxpayerMobile: String = "",
     val taxpayerEmail: String = "",
     val taxpayerAddress: String = "",
+    /** Extra details for the official return file, keyed by [ReturnDetailField]. */
+    val returnDetails: Map<ReturnDetailField, String> = emptyMap(),
+    /** Non-salary TDS from Form 26AS. Salary TDS stays in [tdsDeposited26As]. */
+    val otherTdsCredits: List<OtherTdsCredit> = emptyList(),
     val isIfscLoading: Boolean = false,
     val ifscErrorMessage: String? = null,
     val presumptiveGross44ADA: Long = 0L,
@@ -353,8 +398,12 @@ class ZeroTaxViewModel : ViewModel() {
                 val updated = state.ingestionStreams.map {
                     if (it.id == "traces_26as") it.copy(
                         status = IngestionStreamStatus.SUCCESS,
-                        details = "TDS u/s 192/194: ₹${discoveredTds} | Records: ${bundle.form26AsTdsRecords.size}",
-                        badgeText = "Matched"
+                        details = if (bundle.form26AsTdsRecords.isEmpty()) {
+                            "No 26AS TDS records received yet"
+                        } else {
+                            "TDS u/s 192/194: ₹${discoveredTds} | Records: ${bundle.form26AsTdsRecords.size}"
+                        },
+                        badgeText = if (bundle.form26AsTdsRecords.isEmpty()) "No data" else "Imported"
                     ) else if (it.id == "compliance_ais") it.copy(status = IngestionStreamStatus.IN_PROGRESS)
                     else it
                 }
@@ -365,27 +414,38 @@ class ZeroTaxViewModel : ViewModel() {
             }
 
             // Stream 3: Compliance AIS / TIS Data Hub
+            // Savings interest and deposit interest are kept apart: 80TTA covers savings interest only.
             val allInterestRecords = HardenedEphemeralPortalBridge.deduplicateTransactions(
                 (bundle.aisTisRecords + bundle.form26AsTdsRecords).filter {
                     it.category == AisCategory.SAVINGS_INTEREST || it.category == AisCategory.TIME_DEPOSIT_INTEREST
                 }
             )
-            val interestVal = if (allInterestRecords.isNotEmpty()) {
-                allInterestRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
+            val savingsRecords = allInterestRecords.filter { it.category == AisCategory.SAVINGS_INTEREST }
+            val depositRecords = allInterestRecords.filter { it.category == AisCategory.TIME_DEPOSIT_INTEREST }
+            val interestVal = if (savingsRecords.isNotEmpty()) {
+                savingsRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
             } else _uiState.value.savingsInterestRupees
+            val depositInterestVal = if (depositRecords.isNotEmpty()) {
+                depositRecords.fold(0L) { acc: Long, rec: AisTransactionRecord -> acc + rec.grossAmount }
+            } else _uiState.value.fixedDepositInterestRupees
 
             _uiState.update { state ->
                 val updated = state.ingestionStreams.map {
                     if (it.id == "compliance_ais") it.copy(
                         status = IngestionStreamStatus.SUCCESS,
-                        details = "Savings Interest: ₹${interestVal} | AIS Records: ${bundle.aisTisRecords.size}",
-                        badgeText = "AIS Clean"
+                        details = if (bundle.aisTisRecords.isEmpty()) {
+                            "No AIS records received yet"
+                        } else {
+                            "Savings interest: ₹${interestVal} | Deposit interest: ₹${depositInterestVal} | AIS records: ${bundle.aisTisRecords.size}"
+                        },
+                        badgeText = if (bundle.aisTisRecords.isEmpty()) "No data" else "Imported"
                     ) else if (it.id == "stream_4_dynamic") it.copy(status = IngestionStreamStatus.IN_PROGRESS)
                     else it
                 }
                 state.copy(
                     ingestionStreams = updated,
-                    savingsInterestRupees = interestVal
+                    savingsInterestRupees = interestVal,
+                    fixedDepositInterestRupees = depositInterestVal
                 )
             }
 
@@ -1098,6 +1158,81 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
+    /** One line naming what the official return still needs, for import messages. */
+    private fun stillNeededNote(): String {
+        val gaps = prepareOfficialReturn().toAsk.filterNot { it.startsWith("A software ID registered") }
+        return if (gaps.isEmpty()) "" else " Still needed for your return: " + gaps.take(3).joinToString(", ") +
+            (if (gaps.size > 3) " and ${gaps.size - 3} more." else ".")
+    }
+
+    fun updateReturnDetail(field: ReturnDetailField, value: String) {
+        _uiState.update { it.copy(returnDetails = it.returnDetails + (field to value.trim())) }
+        scheduleCloudSync()
+    }
+
+    /**
+     * Builds the official CBDT return (ITR-1 or ITR-4) from what the app knows. When something is
+     * missing, the result says exactly what to ask for and holds no file.
+     */
+    fun prepareOfficialReturn(today: String = java.time.LocalDate.now().toString()): PrefilledReturn {
+        val s = _uiState.value
+        val d = s.returnDetails
+        fun detail(f: ReturnDetailField) = d[f].orEmpty()
+        val oldRegime = s.selectedRegime == TaxRegime.OLD_REGIME
+        val profile = ReturnProfile(
+            software = SoftwareIdentity(
+                softwareId = ItdSoftwareRegistration.SOFTWARE_ID,
+                softwareVersion = ItdSoftwareRegistration.SOFTWARE_VERSION,
+                intermediaryCity = ItdSoftwareRegistration.INTERMEDIARY_CITY,
+                jsonCreationDate = today
+            ),
+            pan = s.pan,
+            fullName = s.taxpayerFullName,
+            dateOfBirth = detail(ReturnDetailField.DATE_OF_BIRTH),
+            fatherName = detail(ReturnDetailField.FATHER_NAME),
+            mobile = s.taxpayerMobile,
+            email = s.taxpayerEmail,
+            flatOrDoorNo = detail(ReturnDetailField.FLAT_OR_DOOR),
+            localityOrArea = detail(ReturnDetailField.LOCALITY),
+            city = detail(ReturnDetailField.CITY),
+            stateCode = detail(ReturnDetailField.STATE_CODE),
+            pinCode = detail(ReturnDetailField.PIN_CODE),
+            verificationPlace = detail(ReturnDetailField.VERIFICATION_PLACE),
+            optOutOfNewRegime = oldRegime,
+            employerName = s.employerName,
+            employerTan = s.employerTan,
+            grossSalary = s.grossSalaryRupees,
+            tdsOnSalary = s.tdsDeposited26As,
+            hraExemption = s.exemptAllowancesSec10,
+            professionalTax = s.professionalTaxSec16,
+            homeLoanInterest = s.homeLoanInterestSec24b,
+            savingsInterest = s.savingsInterestRupees,
+            depositInterest = s.fixedDepositInterestRupees,
+            section80CTotal = s.section80CInvestments,
+            healthInsuranceSelfTotal = s.section80DSelf,
+            healthInsuranceParentsTotal = s.section80DParents,
+            nps80CCD1B = s.section80CCD1BNps,
+            educationLoanInterestTotal = s.section80EEducationLoan,
+            professionalReceipts44ADA = if (s.hasPresumptive44ADA) s.presumptiveGross44ADA else 0L,
+            professionName = detail(ReturnDetailField.PROFESSION_NAME),
+            professionCode = detail(ReturnDetailField.PROFESSION_CODE),
+            selfAssessmentTaxPaidTotal = s.totalTaxPaidViaChallan,
+            selfAssessmentChallans = s.challanPayments.mapIndexedNotNull { _, c ->
+                c.challanSerialNumber5Digits.toIntOrNull()?.let { serial ->
+                    ChallanEntry(c.bsrCode7Digits, c.dateOfDepositIso, serial, c.taxAmountPaidRupees)
+                }
+            },
+            bankIfsc = s.bankAccount.ifscCode,
+            bankName = s.bankAccount.bankName,
+            bankAccountNo = s.bankAccount.accountNumber,
+            hasForeignAssets = s.foreignAssetsDeclared,
+            otherTds = s.otherTdsCredits.map {
+                ReturnTdsCredit(it.deductorName, it.tan, it.section, it.amountPaid, it.tds)
+            }
+        )
+        return OfficialReturnPrefill.build(profile)
+    }
+
     fun updateTaxpayerProfile(fullName: String, mobile: String, email: String, address: String) {
         _uiState.update {
             it.copy(
@@ -1528,6 +1663,9 @@ class ZeroTaxViewModel : ViewModel() {
                     put("section80CCD1BNps", current.section80CCD1BNps)
                     put("homeLoanInterestSec24b", current.homeLoanInterestSec24b)
                     put("savingsInterestRupees", current.savingsInterestRupees)
+                    put("fixedDepositInterestRupees", current.fixedDepositInterestRupees)
+                    put("section80DParents", current.section80DParents)
+                    put("section80EEducationLoan", current.section80EEducationLoan)
                     put("bankName", current.bankAccount.bankName)
                     put("accountNumber", current.bankAccount.accountNumber)
                     put("ifscCode", current.bankAccount.ifscCode)
@@ -1537,6 +1675,15 @@ class ZeroTaxViewModel : ViewModel() {
                     put("taxpayerMobile", current.taxpayerMobile)
                     put("taxpayerEmail", current.taxpayerEmail)
                     put("taxpayerAddress", current.taxpayerAddress)
+                    put("returnDetails", JSONObject().apply {
+                        current.returnDetails.forEach { (field, value) -> put(field.name, value) }
+                    })
+                    put("otherTdsCredits", org.json.JSONArray().apply {
+                        current.otherTdsCredits.forEach { c ->
+                            put(JSONObject().put("name", c.deductorName).put("tan", c.tan).put("section", c.section)
+                                .put("amountPaid", c.amountPaid).put("tds", c.tds))
+                        }
+                    })
                     put("citizenCategory", current.citizenCategory.name)
                     put("filingTierMode", current.filingTierMode.name)
                     put("netTaxableNewRegime", current.newRegimeResult.netTaxableNormalIncomeRounded288A)
@@ -1625,15 +1772,17 @@ class ZeroTaxViewModel : ViewModel() {
                 val deduped = `in`.zerotax.feature.portalbridge.HardenedEphemeralPortalBridge.deduplicateTransactions(localTxns)
                 val salarySum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SALARY }.sumOf { it.grossAmount }
                 val tdsSum = deduped.sumOf { it.tdsWithheld }
-                val interestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SAVINGS_INTEREST || it.category == `in`.zerotax.core.model.AisCategory.TIME_DEPOSIT_INTEREST }.sumOf { it.grossAmount }
+                val interestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.SAVINGS_INTEREST }.sumOf { it.grossAmount }
+                val depositInterestSum = deduped.filter { it.category == `in`.zerotax.core.model.AisCategory.TIME_DEPOSIT_INTEREST }.sumOf { it.grossAmount }
                 val firstSal = deduped.firstOrNull { it.category == `in`.zerotax.core.model.AisCategory.SALARY }
 
-                if (salarySum > 0L || tdsSum > 0L || interestSum > 0L) {
+                if (salarySum > 0L || tdsSum > 0L || interestSum > 0L || depositInterestSum > 0L) {
                     _uiState.update { current ->
                         current.copy(
                             grossSalaryRupees = if (salarySum > 0L) salarySum else current.grossSalaryRupees,
                             tdsDeposited26As = if (tdsSum > 0L) tdsSum else current.tdsDeposited26As,
                             savingsInterestRupees = if (interestSum > 0L) interestSum else current.savingsInterestRupees,
+                            fixedDepositInterestRupees = if (depositInterestSum > 0L) depositInterestSum else current.fixedDepositInterestRupees,
                             employerName = if (!firstSal?.reportingEntity.isNullOrBlank()) firstSal!!.reportingEntity else current.employerName,
                             employerTan = if (!firstSal?.accountOrFolioNumber.isNullOrBlank()) firstSal!!.accountOrFolioNumber else current.employerTan
                         )
@@ -1727,6 +1876,9 @@ class ZeroTaxViewModel : ViewModel() {
                             section80CCD1BNps = json.optLong("section80CCD1BNps", it.section80CCD1BNps),
                             homeLoanInterestSec24b = json.optLong("homeLoanInterestSec24b", it.homeLoanInterestSec24b),
                             savingsInterestRupees = json.optLong("savingsInterestRupees", it.savingsInterestRupees),
+                            fixedDepositInterestRupees = json.optLong("fixedDepositInterestRupees", it.fixedDepositInterestRupees),
+                            section80DParents = json.optLong("section80DParents", it.section80DParents),
+                            section80EEducationLoan = json.optLong("section80EEducationLoan", it.section80EEducationLoan),
                             bankAccount = BankAccountDetails(
                                 bankName = json.optString("bankName", it.bankAccount.bankName),
                                 accountNumber = json.optString("accountNumber", it.bankAccount.accountNumber),
@@ -1739,6 +1891,17 @@ class ZeroTaxViewModel : ViewModel() {
                             taxpayerMobile = json.optString("taxpayerMobile", it.taxpayerMobile),
                             taxpayerEmail = json.optString("taxpayerEmail", it.taxpayerEmail),
                             taxpayerAddress = json.optString("taxpayerAddress", it.taxpayerAddress),
+                            returnDetails = json.optJSONObject("returnDetails")?.let { saved ->
+                                ReturnDetailField.values().mapNotNull { field ->
+                                    saved.optString(field.name, "").takeIf { v -> v.isNotBlank() }?.let { v -> field to v }
+                                }.toMap()
+                            } ?: it.returnDetails,
+                            otherTdsCredits = json.optJSONArray("otherTdsCredits")?.let { arr ->
+                                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }.map { o ->
+                                    OtherTdsCredit(o.optString("name"), o.optString("tan"), o.optString("section"),
+                                        o.optLong("amountPaid"), o.optLong("tds"))
+                                }
+                            } ?: it.otherTdsCredits,
                             cloudVaultVersion = vaultVersion,
                             isVaultSyncedToCloud = true,
                             lastCloudSyncTimestamp = System.currentTimeMillis()
@@ -1762,6 +1925,9 @@ class ZeroTaxViewModel : ViewModel() {
             section80CCD1BSelfNps = current.section80CCD1BNps,
             selfOccupiedHomeLoanInterestSec24b = current.homeLoanInterestSec24b,
             savingsBankInterest = current.savingsInterestRupees,
+            fixedDepositInterest = current.fixedDepositInterestRupees,
+            section80DParentsSenior = current.section80DParents,
+            section80EEducationLoanInterest = current.section80EEducationLoan,
             presumptiveGrossReceipts44ADA = current.presumptiveGross44ADA,
             assessmentYearProfile = AssessmentYearProfile.AY_2026_27
         )
@@ -1842,7 +2008,10 @@ class ZeroTaxViewModel : ViewModel() {
             nps80ccd1b = state.section80CCD1BNps,
             savingsInterest = state.savingsInterestRupees,
             taxpayerName = state.taxpayerFullName.ifBlank { state.pan },
-            pan = state.pan
+            pan = state.pan,
+            tdsCredit = state.tdsDeposited26As + state.otherTdsCredits.sumOf { it.tds } + state.totalTaxPaidViaChallan,
+            citizenCategory = state.citizenCategory,
+            sec80dParents = state.section80DParents
         )
         if (_chatMessages.value.size <= 1) {
             _chatMessages.value = bot.getInitialGreeting()
@@ -1872,43 +2041,89 @@ class ZeroTaxViewModel : ViewModel() {
                     professionalTaxSec16iii = state.professionalTaxSec16,
                     selfOccupiedHomeLoanInterestSec24b = state.homeLoanInterestSec24b,
                     savingsBankInterest = state.savingsInterestRupees,
+                    fixedDepositInterest = state.fixedDepositInterestRupees,
                     section80CInvestments = state.section80CInvestments,
                     section80DSelfAndFamily = state.section80DSelf,
+                    section80DParentsSenior = state.section80DParents,
                     section80CCD1BSelfNps = state.section80CCD1BNps,
+                    section80EEducationLoanInterest = state.section80EEducationLoan,
                     presumptiveGrossReceipts44ADA = state.presumptiveGross44ADA,
                     assessmentYearProfile = AssessmentYearProfile.AY_2026_27
                 )
 
-                val deltaIntent = chatbotEngine.parseUserChatQueryOptimized(clean)
-                val toolCall = chatbotEngine.intentToToolCall(deltaIntent, baseInput)
-                val actionCard = chatbotEngine.executeToolCall(toolCall, baseInput)
+                // While the guided filing chat is waiting for an answer ("₹1,50,000", "No NPS"), the
+                // message is that answer, not a what-if question, so the what-if card is left out.
+                val inGuidedStep = bot.currentStep != ChatStep.WELCOME && bot.currentStep != ChatStep.COMPLETED_AWAITING_REVIEW
+                val looksLikeQuestion = clean.contains('?') ||
+                    Regex("""(?i)^(what|which|how|why|can|could|should|is|are|explain|what if|if i)\b""").containsMatchIn(clean)
+                val actionCard = if (inGuidedStep && !looksLikeQuestion) null else {
+                    val deltaIntent = chatbotEngine.parseUserChatQueryOptimized(clean)
+                    val hasDeltas = deltaIntent.add80CRupees > 0L || deltaIntent.add80CCD1BNpsRupees > 0L ||
+                        deltaIntent.add80CCD2EmployerNpsRupees > 0L || deltaIntent.add80DSelfRupees > 0L ||
+                        deltaIntent.add80DParentsRupees > 0L || deltaIntent.monthlyRentRupees > 0L ||
+                        deltaIntent.addHomeLoanInterestRupees > 0L
+                    val useful = (deltaIntent.intentCode == "SIM_WHAT_IF" && hasDeltas) ||
+                        deltaIntent.intentCode == "EXPLAIN_REGIME" || deltaIntent.intentCode == "NOTICE_HELP"
+                    if (useful) {
+                        chatbotEngine.executeToolCall(chatbotEngine.intentToToolCall(deltaIntent, baseInput), baseInput)
+                    } else null
+                }
 
                 val botReplies = bot.processUserMessage(clean)
-                val primaryReply = botReplies.firstOrNull()
+                applyChatAnswersToReturn()
 
-                val enrichedReply = ChatMessage(
-                    sender = ChatSender.BOT,
-                    text = primaryReply?.text ?: "I evaluated your inquiry against the statutory tax engine.",
-                    actionCard = actionCard,
-                    citations = when (actionCard) {
-                        is CopilotActionCardData.WhatIfResult -> actionCard.result.statutoryCitations
-                        is CopilotActionCardData.RegimeComparison -> listOf(if (actionCard.recommendedRegime == TaxRegime.NEW_REGIME_115BAC) "Sec 115BAC(1A)" else "Sec 115BAC(6)")
-                        is CopilotActionCardData.CtcOptimization -> listOf("Sec 80CCD(2)", "Rule 3(7)(ix)", "Sec 10(14)")
-                        is CopilotActionCardData.NoticeDefense -> listOf("Sec 143(1)(a)", "Sec 154")
-                        else -> emptyList()
-                    },
-                    quickReplies = primaryReply?.quickReplies ?: listOf("Simulate ₹50k NPS", "Compare Regimes", "Apply to My Return")
-                )
-
-                _chatMessages.update { it + enrichedReply }
+                if (botReplies.isEmpty() && actionCard == null) {
+                    _chatMessages.update { it + ChatMessage(sender = ChatSender.BOT, text = "I couldn't match that to a tax question. You can ask about regimes, deductions, HRA, home loans or notices.") }
+                } else {
+                    val replies = botReplies.ifEmpty { listOf(ChatMessage(sender = ChatSender.BOT, text = "Here's what that change does to your tax.")) }
+                    val withCard = replies.mapIndexed { index, reply ->
+                        if (index != replies.lastIndex || actionCard == null) reply else reply.copy(
+                            actionCard = actionCard,
+                            citations = when (actionCard) {
+                                is CopilotActionCardData.WhatIfResult -> actionCard.result.statutoryCitations
+                                is CopilotActionCardData.RegimeComparison -> listOf(if (actionCard.recommendedRegime == TaxRegime.NEW_REGIME_115BAC) "Sec 115BAC(1A)" else "Sec 115BAC(6)")
+                                is CopilotActionCardData.CtcOptimization -> listOf("Sec 80CCD(2)", "Rule 3(7)(ix)", "Sec 10(14)")
+                                is CopilotActionCardData.NoticeDefense -> listOf("Sec 143(1)(a)", "Sec 154")
+                                else -> emptyList()
+                            }
+                        )
+                    }
+                    _chatMessages.update { it + withCard }
+                }
             } catch (e: Exception) {
                 _chatMessages.update { it + ChatMessage(
                     sender = ChatSender.BOT,
-                    text = "Statutory computation completed with default parameters."
+                    text = "I couldn't work that out just now. Please try again, or check the figures on the Filing tab."
                 )}
             } finally {
                 _isBotThinking.value = false
             }
+        }
+    }
+
+    /**
+     * Copies what the user told the filing chat into the return, so the review screen, the
+     * return file and the chat all show the same figures. Only fields the user gave are touched.
+     */
+    private fun applyChatAnswersToReturn() {
+        val said = bot.userStatedValues()
+        val before = _uiState.value
+        _uiState.update { s ->
+            s.copy(
+                grossSalaryRupees = said.grossSalary ?: s.grossSalaryRupees,
+                exemptAllowancesSec10 = said.hraExemption ?: s.exemptAllowancesSec10,
+                homeLoanInterestSec24b = said.homeLoanInterest24b ?: s.homeLoanInterestSec24b,
+                section80CInvestments = said.sec80c ?: s.section80CInvestments,
+                section80DSelf = said.sec80dSelf ?: s.section80DSelf,
+                section80DParents = said.sec80dParents ?: s.section80DParents,
+                section80CCD1BNps = said.nps80ccd1b ?: s.section80CCD1BNps,
+                section80EEducationLoan = said.educationLoan80e ?: s.section80EEducationLoan,
+                savingsInterestRupees = said.savingsInterest ?: s.savingsInterestRupees
+            )
+        }
+        if (_uiState.value != before) {
+            _uiState.update { it.copy(isVaultSyncedToCloud = false) }
+            recompute()
         }
     }
 
@@ -2002,12 +2217,49 @@ class ZeroTaxViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val state = _uiState.value
+
+                // Form 26AS exported from TRACES as text ("^"-separated).
+                val asText = runCatching { bytes.toString(Charsets.UTF_8) }.getOrDefault("")
+                if (Form26AsTextParser.looksLike26As(asText)) {
+                    val tds = Form26AsTextParser.parse(asText)
+                    if (tds.deductors.isEmpty()) {
+                        kotlinx.coroutines.withContext(Dispatchers.Main) { onError("No TDS rows were found in $fileName.") }
+                        return@launch
+                    }
+                    if (tds.assessmentYear != null && tds.assessmentYear != state.assessmentYear) {
+                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            onError("$fileName is for AY ${tds.assessmentYear}, not AY ${state.assessmentYear}, so nothing was imported.")
+                        }
+                        return@launch
+                    }
+                    val salaryRows = tds.deductors.filter { it.isSalary }
+                    _uiState.update { current ->
+                        current.copy(
+                            tdsDeposited26As = if (salaryRows.isNotEmpty()) tds.salaryTds else current.tdsDeposited26As,
+                            employerTan = salaryRows.singleOrNull()?.tan ?: current.employerTan,
+                            employerName = current.employerName.ifBlank { salaryRows.singleOrNull()?.deductorName.orEmpty() },
+                            otherTdsCredits = tds.otherTds.map { OtherTdsCredit(it.deductorName, it.tan, it.section, it.amountPaidOrCredited, it.tdsDeposited) }
+                        )
+                    }
+                    recompute()
+                    scheduleCloudSync()
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        onSuccess(
+                            "Imported Form 26AS: salary TDS ${IndianCurrencyFormatter.formatRupees(tds.salaryTds)}, " +
+                                "other TDS ${IndianCurrencyFormatter.formatRupees(tds.otherTds.sumOf { it.tdsDeposited })} from ${tds.otherTds.size} deductor(s)." +
+                                stillNeededNote()
+                        )
+                    }
+                    return@launch
+                }
+
+                // Form 16 and 26AS PDFs are usually locked with the PAN and date of birth.
                 val unlocker = SilentPdfUnlocker()
                 val unlockRes = unlocker.attemptUnlock(
                     pdfBytes = bytes,
                     pan = state.pan,
-                    dobDdMmYyyy = "01011990",
-                    firstName = "Taxpayer"
+                    dobDdMmYyyy = unlockDob(state),
+                    firstName = state.taxpayerFullName.trim().substringBefore(' ')
                 )
 
                 val decryptedBytes = if (unlockRes.isSuccess) unlockRes.getOrNull()?.first ?: bytes else bytes
@@ -2017,10 +2269,12 @@ class ZeroTaxViewModel : ViewModel() {
                     val tracesRes = DeterministicTracesRegexParser.parseStandardTracesForm16(extractedText)
                     if (tracesRes.isSuccess) {
                         val parsed = tracesRes.getOrNull()!!
+                        val profTax = DeterministicTracesRegexParser.professionalTax(extractedText)
                         _uiState.update { current ->
                             current.copy(
                                 grossSalaryRupees = if (parsed.grossSalary > 0L) parsed.grossSalary else current.grossSalaryRupees,
                                 exemptAllowancesSec10 = if (parsed.exemptHra10_13A > 0L) parsed.exemptHra10_13A else current.exemptAllowancesSec10,
+                                professionalTaxSec16 = if (profTax > 0L) profTax else current.professionalTaxSec16,
                                 tdsDeposited26As = if (parsed.tdsReported > 0L) parsed.tdsReported else current.tdsDeposited26As,
                                 employerName = parsed.employerName.ifBlank { current.employerName },
                                 employerTan = parsed.employerTan.ifBlank { current.employerTan },
@@ -2031,8 +2285,12 @@ class ZeroTaxViewModel : ViewModel() {
                         }
                         recompute()
                         scheduleCloudSync()
+                        val from = parsed.employerName.ifBlank { "employer TAN ${parsed.employerTan}" }
                         kotlinx.coroutines.withContext(Dispatchers.Main) {
-                            onSuccess("Extracted Form 16: ₹${parsed.grossSalary} Gross, ₹${parsed.tdsReported} TDS from ${parsed.employerName}")
+                            onSuccess(
+                                "Imported Form 16 from $from: gross salary ${IndianCurrencyFormatter.formatRupees(parsed.grossSalary)}, " +
+                                    "TDS ${IndianCurrencyFormatter.formatRupees(parsed.tdsReported)}." + stillNeededNote()
+                            )
                         }
                         return@launch
                     }
@@ -2063,7 +2321,11 @@ class ZeroTaxViewModel : ViewModel() {
                 }
 
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    onSuccess("Document $fileName decrypted and archived in Vault.")
+                    if (extractedText.isBlank() && unlockRes.isFailure) {
+                        onError("$fileName is password protected and couldn't be opened. Add your date of birth on the filing screen, then try again.")
+                    } else {
+                        onError("$fileName wasn't recognised as Form 16 or Form 26AS, so nothing was imported.")
+                    }
                 }
             } catch (e: Exception) {
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
@@ -2073,7 +2335,14 @@ class ZeroTaxViewModel : ViewModel() {
         }
     }
 
-fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
+/** The date of birth the user gave, as ddmmyyyy for PDF passwords, or "" when they haven't given it. */
+    private fun unlockDob(state: ZeroTaxUiState): String {
+        val dob = state.returnDetails[ReturnDetailField.DATE_OF_BIRTH].orEmpty().trim()
+        return Regex("(\\d{4})-(\\d{2})-(\\d{2})").matchEntire(dob)?.destructured
+            ?.let { (y, m, d) -> d + m + y }.orEmpty()
+    }
+
+    fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
         val userMsg = ChatMessage(
             sender = ChatSender.USER,
             text = "Attached document: " + fileName
@@ -2088,8 +2357,8 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                 val unlockRes = unlocker.attemptUnlock(
                     pdfBytes = bytes,
                     pan = state.pan,
-                    dobDdMmYyyy = "01011990",
-                    firstName = "Taxpayer"
+                    dobDdMmYyyy = unlockDob(state),
+                    firstName = state.taxpayerFullName.trim().substringBefore(' ')
                 )
 
                 val decryptedBytes = if (unlockRes.isSuccess) unlockRes.getOrNull()?.first ?: bytes else bytes
@@ -2107,7 +2376,7 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                         citizenCategory = state.citizenCategory,
                         grossSalary = salary.grossSalary,
                         exemptHraAndAllowancesSec10 = salary.exemptHra10_13A,
-                        professionalTaxSec16iii = 2_500L,
+                        professionalTaxSec16iii = DeterministicTracesRegexParser.professionalTax(extractedText),
                         section80CInvestments = salary.sec80C,
                         section80DSelfAndFamily = salary.sec80D,
                         section80CCD1BSelfNps = salary.sec80CCD1B,
@@ -2125,7 +2394,13 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
 
                     val actionCard = CopilotActionCardData.WhatIfResult(result = simResult)
 
-                    val infoText = "I've successfully scanned and extracted your Form 16 from " + empName + " (TAN: " + empTan + ").\n\n" +
+                    val fromWhom = when {
+                        empName.isNotBlank() && empTan.isNotBlank() -> " from $empName (TAN: $empTan)"
+                        empName.isNotBlank() -> " from $empName"
+                        empTan.isNotBlank() -> " from the employer with TAN $empTan"
+                        else -> ""
+                    }
+                    val infoText = "I read your Form 16" + fromWhom + ".\n\n" +
                                    "• Gross Salary u/s 17(1): ₹" + grossFmt + "\n" +
                                    "• Chapter VI-A Deductions: ₹" + dedFmt + "\n" +
                                    "• TDS Deducted u/s 192: ₹" + tdsFmt + "\n\n" +
@@ -2142,7 +2417,9 @@ fun processAndAttachDocumentToChat(bytes: ByteArray, fileName: String) {
                 } else {
                     val fallbackReply = ChatMessage(
                         sender = ChatSender.BOT,
-                        text = "I received '" + fileName + "'. I've securely verified and encrypted it in your local vault. If this is a password-protected bank statement or non-standard payslip, you can also use our 'PDF Password Hub' from the menu or sync directly with the official ITD Portal.",
+                        text = "I couldn't read '" + fileName + "' as a Form 16, so nothing from it was added to your return. " +
+                            (if (unlockDob(state).isBlank()) "If it's password-protected, add your date of birth in the return details so I can open it, or " else "If it's a different document, ") +
+                            "you can use the 'PDF Password Hub' from the menu or sync with the official ITD Portal.",
                         quickReplies = listOf("Sync ITD Portal", "Open Password Hub", "Calculate My Tax")
                     )
                     _chatMessages.update { it + fallbackReply }

@@ -4,6 +4,7 @@ import android.content.Context
 import `in`.zerotax.core.security.CanonicalWarningHasher
 import `in`.zerotax.core.security.logging.ZeroTaxLogger
 import `in`.zerotax.core.security.network.ZeroTaxCloudApiBridge
+import `in`.zerotax.core.security.network.ZeroTaxHardenedApiClient
 import `in`.zerotax.core.security.network.ZeroTaxE2EECipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -102,7 +103,8 @@ data class CloudSyncResult(
 object CloudBackupSyncManager {
 
     private const val TAG = "ZeroTaxCloudSync"
-    private const val DEFAULT_CLOUD_API_ENDPOINT = "https://api.zerotax.in/v1/tax/backup-sync"
+    // The vault sync goes through ZeroTaxCloudApiBridge to the same API base as every other call.
+    private const val DEFAULT_CLOUD_API_ENDPOINT = ZeroTaxHardenedApiClient.LIVE_API_BASE_URL + "/api/v1/vault/sync"
     private const val LOCAL_RECOVERY_JOURNAL_FILE = "zerotax_crash_recovery_journal.json"
 
     // In-memory active crash recovery cache

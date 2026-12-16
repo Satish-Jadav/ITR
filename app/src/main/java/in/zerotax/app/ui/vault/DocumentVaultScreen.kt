@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.zerotax.app.ui.components.EnterpriseTopHeader
+import `in`.zerotax.app.ui.components.IndianCurrencyFormatter
 import `in`.zerotax.app.ui.security.HardwareVaultStatusCard
 import `in`.zerotax.app.ui.theme.*
 import `in`.zerotax.app.viewmodel.ZeroTaxViewModel
@@ -86,45 +87,65 @@ fun DocumentVaultScreen(
         }
     }
 
+    // Only documents that have actually been imported or entered show here; nothing is sample data.
     val cards = remember(uiState) {
-        listOf(
-            FigmaVaultDocument(
-                id = "form16",
-                title = "Form 16 (Part A & B)",
-                statusBadge = "Parsed",
-                badgeToneIsMint = true,
-                sourceSubtitle = if (uiState.employerName.isNotBlank()) "Employer: ${uiState.employerName}" else "Employer: Infosys Ltd",
-                metricLine = if (uiState.grossSalaryRupees > 0L) "₹${uiState.grossSalaryRupees / 100000}L Gross • Verified" else "₹18.5L Gross • Verified",
-                icon = Icons.Default.Description
-            ),
-            FigmaVaultDocument(
-                id = "ais",
-                title = "AIS Dossier 2026-27",
-                statusBadge = "Verified",
-                badgeToneIsMint = true,
-                sourceSubtitle = "Income Tax Dept",
-                metricLine = "48 Transactions • 100% Match",
-                icon = Icons.Default.Security
-            ),
-            FigmaVaultDocument(
-                id = "capital_gains",
-                title = "Capital Gains P&L",
-                statusBadge = "Verified",
-                badgeToneIsMint = true,
-                sourceSubtitle = "Zerodha Broking",
-                metricLine = "Net Gain: ₹1,42,000",
-                icon = Icons.AutoMirrored.Filled.TrendingUp
-            ),
-            FigmaVaultDocument(
-                id = "home_loan",
-                title = "Home Loan Certificate",
-                statusBadge = "Interest",
-                badgeToneIsMint = false,
-                sourceSubtitle = "HDFC Ltd",
-                metricLine = "Interest: ₹1.85L (Sec 24b)",
-                icon = Icons.Default.Home
-            )
-        )
+        val rupees = { v: Long -> "₹" + IndianCurrencyFormatter.formatRupees(v) }
+        buildList {
+            if (uiState.grossSalaryRupees > 0L || uiState.employerName.isNotBlank()) {
+                add(
+                    FigmaVaultDocument(
+                        id = "form16",
+                        title = "Form 16 (Part A & B)",
+                        statusBadge = "Imported",
+                        badgeToneIsMint = true,
+                        sourceSubtitle = if (uiState.employerName.isNotBlank()) "Employer: ${uiState.employerName}" else "Employer name not read",
+                        metricLine = if (uiState.grossSalaryRupees > 0L) "${rupees(uiState.grossSalaryRupees)} gross salary" else "Salary not read yet",
+                        icon = Icons.Default.Description
+                    )
+                )
+            }
+            val otherTds = uiState.otherTdsCredits.sumOf { it.tds }
+            if (uiState.tdsDeposited26As > 0L || uiState.otherTdsCredits.isNotEmpty()) {
+                add(
+                    FigmaVaultDocument(
+                        id = "form26as",
+                        title = "Form 26AS tax credits",
+                        statusBadge = "Imported",
+                        badgeToneIsMint = true,
+                        sourceSubtitle = "${uiState.otherTdsCredits.size + if (uiState.tdsDeposited26As > 0L) 1 else 0} deductor line(s)",
+                        metricLine = "TDS: ${rupees(uiState.tdsDeposited26As + otherTds)}",
+                        icon = Icons.Default.Security
+                    )
+                )
+            }
+            val interest = uiState.savingsInterestRupees + uiState.fixedDepositInterestRupees
+            if (interest > 0L) {
+                add(
+                    FigmaVaultDocument(
+                        id = "interest",
+                        title = "Bank interest",
+                        statusBadge = "Entered",
+                        badgeToneIsMint = false,
+                        sourceSubtitle = "Savings and deposits",
+                        metricLine = "Interest: ${rupees(interest)}",
+                        icon = Icons.AutoMirrored.Filled.TrendingUp
+                    )
+                )
+            }
+            if (uiState.homeLoanInterestSec24b > 0L) {
+                add(
+                    FigmaVaultDocument(
+                        id = "home_loan",
+                        title = "Home loan interest",
+                        statusBadge = "Entered",
+                        badgeToneIsMint = false,
+                        sourceSubtitle = "Section 24(b)",
+                        metricLine = "Interest: ${rupees(uiState.homeLoanInterestSec24b)}",
+                        icon = Icons.Default.Home
+                    )
+                )
+            }
+        }
     }
 
     val filteredCards = remember(cards, searchQuery) {
@@ -241,6 +262,18 @@ fun DocumentVaultScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
+                if (filteredCards.isEmpty()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                        Text(
+                            text = if (searchQuery.isBlank())
+                                "No documents yet. Add your Form 16 PDF or the Form 26AS text file from the tax portal, and the figures go straight into your return."
+                            else "No documents match \"$searchQuery\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (isDark) Slate300 else Slate700,
+                            modifier = Modifier.padding(vertical = 24.dp, horizontal = 4.dp)
+                        )
+                    }
+                }
                 items(filteredCards) { doc ->
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -356,7 +389,7 @@ fun DocumentVaultScreen(
                             }
                             .clickable {
                                 documentPickerLauncher.launch(
-                                    arrayOf("application/pdf", "text/csv", "application/json")
+                                    arrayOf("application/pdf", "text/plain", "text/csv", "application/json")
                                 )
                             }
                             .padding(14.dp),

@@ -198,7 +198,7 @@ class OptimizedTaxCopilotChatbotEngine(
                 SEC_80C_KEYWORDS.containsMatchIn(query) ->
                     return WhatIfDeltaIntent("SIM_WHAT_IF", add80CRupees = amount)
                 RENT_HRA_KEYWORDS.containsMatchIn(query) ->
-                    return WhatIfDeltaIntent("SIM_WHAT_IF", monthlyRentRupees = amount)
+                    return WhatIfDeltaIntent("SIM_WHAT_IF", monthlyRentRupees = CopilotQueryParser.monthlyRent(query))
                 HOME_LOAN_KEYWORDS.containsMatchIn(query) ->
                     return WhatIfDeltaIntent("SIM_WHAT_IF", addHomeLoanInterestRupees = amount)
             }
@@ -218,24 +218,11 @@ class OptimizedTaxCopilotChatbotEngine(
         }
     }
 
-    internal fun parseIndianShorthandAmount(text: String): Long {
-        val clean = text.replace(",", "")
-        val match = AMOUNT_REGEX.findAll(clean).firstOrNull { m ->
-            val v = m.groupValues[1].toDoubleOrNull() ?: 0.0
-            // Ignore section numbers like "80", "24", "143", "139", "194"
-            v !in setOf(80.0, 24.0, 10.0, 16.0, 12.0, 15.0, 143.0, 139.0, 194.0, 112.0, 111.0, 115.0)
-        } ?: return 0L
-
-        val base = match.groupValues[1].toDoubleOrNull() ?: return 0L
-        val unit = match.groupValues[2].lowercase()
-        val multiplier = when (unit) {
-            "k", "thousand" -> 1_000.0
-            "l", "lac", "lakh" -> 1_00_000.0
-            "cr", "crore" -> 1_00_00_000.0
-            else -> 1.0
-        }
-        return (base * multiplier).toLong()
-    }
+    /**
+     * Reads the rupee amount. Section numbers (80C, 80CCD(2), 24(b), 143(1)) are removed first, so
+     * "80CCD(1B) 50000" is 50,000 rather than 1, and small amounts like "rent 15k" are kept.
+     */
+    internal fun parseIndianShorthandAmount(text: String): Long = CopilotQueryParser.parseAmount(text)
 
     private fun parseCompactWhatIfJson(jsonStr: String, resolvedByTier0: Boolean): WhatIfDeltaIntent {
         val obj = JSONObject(jsonStr)
@@ -280,22 +267,48 @@ class OptimizedTaxCopilotChatbotEngine(
                 )
             }
             is CopilotToolCall.AnalyzeNotice143_1 -> {
+                // Without the intimation's figures we can't say whether anything is wrong, so we ask for them.
                 val cause = if (toolCall.demandAmount > 0L) {
-                    "Mismatched TDS credit or omitted AIS interest between Column A (Filed) and Column B (Computed u/s 143(1))."
+                    "A demand usually comes from a difference between your figures (column A) and the CPC's (column B), most often TDS credit or AIS interest."
                 } else {
-                    "Intimation under Section 143(1) accepted with zero discrepancy or determined refund."
+                    "Upload the 143(1) intimation PDF and I'll compare its two columns with your return line by line."
                 }
                 CopilotActionCardData.NoticeDefense(
                     sectionRef = toolCall.noticeType,
                     varianceAmount = toolCall.demandAmount,
                     reasonSummary = cause,
-                    recommendedAction = if (toolCall.demandAmount > 0L) "File Section 154 Online Rectification on ITD Portal" else "No action required"
+                    recommendedAction = if (toolCall.demandAmount > 0L) {
+                        "If the CPC is wrong, file a section 154 rectification on the e-filing portal; if it is right, pay the demand"
+                    } else {
+                        "Check the intimation first"
+                    }
                 )
             }
             is CopilotToolCall.CheckBusiness44 -> {
-                val deltas = WhatIfDeltas(salaryDeltaRupees = toolCall.grossTurnover / 2L)
-                val sim = OfflineWhatIfTaxSimulator.simulateDeltas(baseInput, deltas)
-                CopilotActionCardData.WhatIfResult(sim)
+                // Presumptive income goes through the engine's own business field. Adding it as salary
+                // would wrongly give it the salary standard deduction. Rates: 44ADA professions 50%;
+                // 44AD business 6% of digital receipts, 8% of cash receipts.
+                val isProfession = toolCall.professionCode != null
+                val rate = when {
+                    isProfession -> 50.0
+                    toolCall.isDigital -> 6.0
+                    else -> 8.0
+                }
+                val withBusiness = baseInput.copy(
+                    presumptiveGrossReceipts44ADA = toolCall.grossTurnover,
+                    presumptiveDeclaredProfitRatePercent = rate
+                )
+                val cmp = DeterministicIndianTaxEngine.compareRegimes(withBusiness)
+                val oldTax = cmp.oldRegimeResult.totalTaxLiabilityRounded288B
+                val newTax = cmp.newRegimeResult.totalTaxLiabilityRounded288B
+                CopilotActionCardData.RegimeComparison(
+                    oldRegimeTax = oldTax,
+                    newRegimeTax = newTax,
+                    recommendedRegime = cmp.recommendedRegime,
+                    netDifferenceRupees = abs(oldTax - newTax),
+                    rationaleMarkdown = "With ₹${toolCall.grossTurnover} of receipts under ${if (isProfession) "44ADA" else "44AD"} (${rate.toInt()}% taken as profit), " +
+                        "your tax is ₹$newTax in the new regime and ₹$oldTax in the old regime."
+                )
             }
             is CopilotToolCall.CalculatePropertyLtcg -> {
                 val input = PropertyLtcgIndexationEngine.PropertySaleInput(
@@ -303,14 +316,20 @@ class OptimizedTaxCopilotChatbotEngine(
                     saleConsiderationRupees = toolCall.saleValue
                 )
                 val result = PropertyLtcgIndexationEngine.computeDualOptionPropertyLtcg(input)
-                val isNewBetter = result.option1Unindexed.netTaxPayableWithCess <= result.option2Indexed.netTaxPayableWithCess
-                val recRegime = if (isNewBetter) TaxRegime.NEW_REGIME_115BAC else TaxRegime.OLD_REGIME
+                // This card compares the two ways to tax a property sale (12.5% without indexation, or
+                // 20% with indexation for land or buildings bought before 23 July 2024). It is not a
+                // regime comparison: the old/new fields carry the two options.
+                val isUnindexedBetter = result.option1Unindexed.netTaxPayableWithCess <= result.option2Indexed.netTaxPayableWithCess
+                val recRegime = if (isUnindexedBetter) TaxRegime.NEW_REGIME_115BAC else TaxRegime.OLD_REGIME
                 CopilotActionCardData.RegimeComparison(
                     oldRegimeTax = result.option2Indexed.netTaxPayableWithCess,
                     newRegimeTax = result.option1Unindexed.netTaxPayableWithCess,
                     recommendedRegime = recRegime,
                     netDifferenceRupees = result.taxSavingsByGrandfathering,
-                    rationaleMarkdown = "Under Section 112(1)(a) second proviso, comparing 12.5% unindexed vs 20% indexed saves ₹${result.taxSavingsByGrandfathering}."
+                    rationaleMarkdown = "Property sale: 12.5% without indexation costs ₹${result.option1Unindexed.netTaxPayableWithCess}; " +
+                        "20% with indexation costs ₹${result.option2Indexed.netTaxPayableWithCess}. " +
+                        "The indexed option is open only to resident individuals and HUFs for property bought before 23 July 2024. " +
+                        "Pick the ${if (isUnindexedBetter) "12.5% option" else "20% indexed option"}, which saves ₹${result.taxSavingsByGrandfathering}."
                 )
             }
             is CopilotToolCall.MutateReturnField -> {

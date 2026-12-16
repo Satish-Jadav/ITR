@@ -227,6 +227,9 @@ fun ZeroTaxFourTapSpineScaffold(
             taxLiability = uiState.newRegimeResult.totalTaxLiabilityRounded288B,
             tdsClaimed = uiState.salarySummary.aggregateTdsAllowed,
             bankAccount = uiState.bankAccount,
+            prepareOfficialReturn = { viewModel.prepareOfficialReturn() },
+            returnDetails = uiState.returnDetails,
+            onReturnDetailChange = { field, value -> viewModel.updateReturnDetail(field, value) },
             onClose = { showPortalAssistant = false }
         )
         return
