@@ -41,8 +41,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.zerotax.app.ui.components.*
+import `in`.zerotax.app.ui.filing.*
 import `in`.zerotax.app.ui.theme.*
-import `in`.zerotax.core.model.AadhaarVerificationResult
 import `in`.zerotax.core.model.BankAccountDetails
 import `in`.zerotax.core.model.DirectFilingSubmissionResult
 import `in`.zerotax.core.model.FilingSection
@@ -67,8 +67,7 @@ enum class InAppFilingStage(val title: String, val subtitle: String) {
     REVIEW_AND_CONSENT("Pre-Filing Audit", "Schedule verification & refund bank details"),
     IN_APP_AUTH("In-App Authentication", "Direct TLS connection to ITD servers"),
     DIRECT_SUBMISSION("Direct Dispatch", "Transmitting CBDT AY 2026-27 package"),
-    AADHAAR_E_VERIFICATION("Instant e-Verification", "UIDAI Aadhaar OTP validation u/s 140A"),
-    COMPLETED_CONFIRMATION("Return Filed & Verified", "CBDT ITR-V acknowledgment certificate")
+    COMPLETED_CONFIRMATION("Return Filed", "Acknowledgment, then e-verify on the ITD portal")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,12 +151,6 @@ fun PortalAssistantScreen(
         }
     }
 
-    // Aadhaar OTP e-Verification states
-    var aadhaarOtpInput by remember { mutableStateOf("") }
-    var isVerifyingOtp by remember { mutableStateOf(false) }
-    var otpError by remember { mutableStateOf<String?>(null) }
-    var verificationResult by remember { mutableStateOf<AadhaarVerificationResult?>(null) }
-
     // Gemini Copilot Sheet states
     var isCopilotSheetVisible by remember { mutableStateOf(false) }
     var selectedLocale by remember { mutableStateOf(SupportedVernacularLocale.ENGLISH_IN) }
@@ -167,7 +160,7 @@ fun PortalAssistantScreen(
     val quickQuestions = remember {
         listOf(
             "Why do I need to pre-validate my bank account for refund?",
-            "What is an EVC and how does Aadhaar OTP verify my return?",
+            "How do I e-verify my return on the ITD portal?",
             "Why is my tax liability ₹0 under Section 87A?",
             "How does in-app direct filing work without the ITD website?",
             "Is my ITD password stored or transmitted anywhere?",
@@ -269,7 +262,7 @@ fun PortalAssistantScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Step ${currentStage.ordinal + 1} of 5: ${currentStage.title}",
+                            text = "Step ${currentStage.ordinal + 1} of ${InAppFilingStage.values().size}: ${currentStage.title}",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal700)
                         )
                         Text(
@@ -279,7 +272,7 @@ fun PortalAssistantScreen(
                         )
                     }
                     StatutoryBadge(
-                        text = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) "Verified" else "In Progress",
+                        text = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) "Filed" else "In Progress",
                         tone = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) BadgeTone.SUCCESS else BadgeTone.STATUTORY
                     )
                 }
@@ -408,8 +401,8 @@ fun PortalAssistantScreen(
                                     val result = subRes.getOrNull()
                                     submissionResult = result
                                     if (result != null && result.acknowledgmentNumber.isNotBlank()) {
-                                        // Only a real acknowledgement from a filing moves on to e-verification.
-                                        currentStage = InAppFilingStage.AADHAAR_E_VERIFICATION
+                                        // Only a real acknowledgement from a filing moves on; e-verification is on the portal.
+                                        currentStage = InAppFilingStage.COMPLETED_CONFIRMATION
                                     } else {
                                         // Not filed: let the user save the JSON to upload on the portal.
                                         preparedReturnJson = cbdtJson
@@ -423,41 +416,10 @@ fun PortalAssistantScreen(
                         }
                     )
 
-                    InAppFilingStage.AADHAAR_E_VERIFICATION -> AadhaarEVerificationStage(
-                        pan = assesseePan,
-                        acknowledgmentNumber = submissionResult?.acknowledgmentNumber.orEmpty(),
-                        otpCode = aadhaarOtpInput,
-                        onOtpChanged = { if (it.length <= 6 && it.all { char -> char.isDigit() }) aadhaarOtpInput = it },
-                        isVerifying = isVerifyingOtp,
-                        error = otpError,
-                        onVerify = {
-                            scope.launch {
-                                isVerifyingOtp = true
-                                otpError = null
-                                val ack = submissionResult?.acknowledgmentNumber.orEmpty()
-                                val res = itdClient.verifyReturnWithAadhaarOtp(assesseePan, ack, aadhaarOtpInput)
-                                isVerifyingOtp = false
-                                if (res.isSuccess) {
-                                    verificationResult = res.getOrNull()
-                                    currentStage = InAppFilingStage.COMPLETED_CONFIRMATION
-                                } else {
-                                    otpError = res.exceptionOrNull()?.message ?: "Invalid OTP. Please re-enter."
-                                }
-                            }
-                        },
-                        onResendOtp = {
-                            scope.launch {
-                                val ack = submissionResult?.acknowledgmentNumber.orEmpty()
-                                itdClient.requestInAppAadhaarOtp(assesseePan, ack)
-                            }
-                        }
-                    )
-
                     InAppFilingStage.COMPLETED_CONFIRMATION -> CompletedConfirmationStage(
                         pan = assesseePan,
-                        acknowledgmentNumber = verificationResult?.itrVAcknowledgmentNumber ?: (submissionResult?.acknowledgmentNumber.orEmpty()),
-                        cpcRef = verificationResult?.cpcVerificationRef.orEmpty(),
-                        timestamp = verificationResult?.timestamp ?: java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+                        acknowledgmentNumber = submissionResult?.acknowledgmentNumber.orEmpty(),
+                        timestamp = submissionResult?.timestamp.orEmpty(),
                         netRefund = if (tdsClaimed > taxLiability) tdsClaimed - taxLiability else 0L,
                         bankAccount = selectedBank,
                         sectionLabel = filedSectionLabel,
@@ -637,123 +599,100 @@ private fun ReviewAndConsentStage(
     onInvokeCopilot: () -> Unit
 ) {
     val netRefund = if (tdsClaimed > taxLiability) tdsClaimed - taxLiability else 0L
+    val taxPayable = if (taxLiability > tdsClaimed) taxLiability - tdsClaimed else 0L
+    val maskedRefundAccount = maskAccount(selectedBank.bankName, selectedBank.accountNumber)
+    val hasRefundAccount = maskedRefundAccount != null
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+    FilingScreenFrame(
+        title = "Review your return",
+        subtitle = "Check the figures before you continue to the ITD portal.",
+        primaryLabel = "Continue to ITD portal",
+        onPrimary = onProceed,
+        primaryEnabled = isDeclarationAccepted
     ) {
-        item {
-            Card(
+        FilingProgressStepper(currentStage = 2)
+
+        ZeroTaxCard {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = ZeroTaxCardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Your Return Figures (AY 2026-27, New Regime)",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                        StatutoryBadge(text = "ITR-1 Sahaj", tone = BadgeTone.STATUTORY)
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    EnterpriseLedgerRow(label = "Permanent Account Number", statutoryRef = pan, amount = 0L)
-                    EnterpriseLedgerRow(label = "Gross Salary u/s 17(1)", amount = grossSalary)
-                    EnterpriseLedgerRow(label = "Standard Deduction u/s 16(ia)", amount = minOf(grossSalary, 75_000L), isDeduction = true)
-                    EnterpriseLedgerRow(label = "Total Income u/s 288A", amount = netTaxableSalary)
-                    EnterpriseLedgerRow(label = "Total Tax Liability u/s 288B", amount = taxLiability, isHighlighted = true)
-                    EnterpriseLedgerRow(label = "Prepaid Taxes (TDS Matched in 26AS)", amount = tdsClaimed)
-                    EnterpriseLedgerRow(label = "Net Refund Due into Bank", amount = netRefund, isHighlighted = true)
-                }
+                Text(
+                    text = "Return overview",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                StatutoryBadge(text = "ITR-1 Sahaj", tone = BadgeTone.STATUTORY)
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Refund Bank Account Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ZeroTaxCardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Refund Credit Bank Account",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                        StatutoryBadge(
-                            text = if (selectedBank.isPreValidated) "Pre-Validated" else "Not validated yet",
-                            tone = if (selectedBank.isPreValidated) BadgeTone.SUCCESS else BadgeTone.WARNING
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = if (selectedBank.accountNumber.isBlank()) "No refund account added yet. Add it on the Profile tab."
-                        else "${selectedBank.bankName} • ${selectedBank.accountNumber}",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "IFSC: ${selectedBank.ifscCode} • ${selectedBank.accountType} Account",
-                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate500)
-                    )
-                }
+            Spacer(Modifier.height(4.dp))
+            ZeroTaxKeyValueRow(label = "Assessment year", value = "2026-27")
+            ZeroTaxKeyValueRow(label = "PAN", value = pan.ifBlank { "Not added" })
+            ZeroTaxKeyValueRow(label = "Gross salary", value = Rupee(grossSalary).toString())
+            ZeroTaxKeyValueRow(label = "Total income", value = Rupee(netTaxableSalary).toString())
+            ZeroTaxKeyValueRow(label = "Tax liability", value = Rupee(taxLiability).toString())
+            ZeroTaxKeyValueRow(label = "TDS claimed", value = Rupee(tdsClaimed).toString())
+            if (taxPayable > 0L) {
+                ZeroTaxKeyValueRow(label = "Tax still to pay", value = Rupee(taxPayable).toString(), isHighlighted = true)
+            } else {
+                ZeroTaxKeyValueRow(label = "Refund due", value = Rupee(netRefund).toString(), isHighlighted = true)
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Statutory Declaration Checkbox u/s 140
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ZeroTaxCardShape,
-                colors = CardDefaults.cardColors(containerColor = getIndigoStatutoryBg()),
-                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(IndigoStatutory.copy(alpha = 0.4f)))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = isDeclarationAccepted,
-                        onCheckedChange = onDeclarationChanged
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "I solemnly declare that to the best of my knowledge and belief, the information given in the return is correct, complete, and in accordance with the provisions of the Income-tax Act, 1961.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Slate700
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            ZeroTaxPrimaryButton(
-                text = "Proceed to Direct In-App Authentication",
-                trailingIcon = {
-                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
-                },
-                onClick = onProceed,
-                enabled = isDeclarationAccepted,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ZeroTaxKeyValueRow(
+                label = "Refund bank account",
+                value = maskedRefundAccount ?: "Not added"
             )
         }
 
-        item {
-            Spacer(Modifier.height(120.dp))
+        ZeroTaxCard {
+            Text(
+                text = "Pre-filing checks",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            FilingCheckRow(
+                title = "Tax credits added",
+                detail = if (tdsClaimed > 0L) "TDS of ${Rupee(tdsClaimed)} goes into the return." else "No TDS found for this return.",
+                done = tdsClaimed > 0L,
+                number = 1
+            )
+            HorizontalDivider(color = zeroTaxDividerColor(), thickness = 1.dp)
+            FilingCheckRow(
+                title = when {
+                    !hasRefundAccount -> "Refund bank account missing"
+                    selectedBank.isPreValidated -> "Bank account pre-validated"
+                    else -> "Bank account not validated yet"
+                },
+                detail = when {
+                    !hasRefundAccount -> "Add it on the Profile tab so a refund can be paid."
+                    selectedBank.isPreValidated -> "Refunds can be credited to this account."
+                    else -> "Pre-validate it on the ITD portal before filing."
+                },
+                done = hasRefundAccount && selectedBank.isPreValidated,
+                number = 2
+            )
+        }
+
+        // Declaration under section 140: the taxpayer ticks this themselves.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ZeroTaxCardShape)
+                .background(getIndigoStatutoryBg())
+                .border(1.dp, IndigoStatutory.copy(alpha = 0.4f), ZeroTaxCardShape)
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = isDeclarationAccepted,
+                onCheckedChange = onDeclarationChanged
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "I solemnly declare that to the best of my knowledge and belief, the information given in the return is correct, complete, and in accordance with the provisions of the Income-tax Act, 1961.",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Slate700
+            )
         }
     }
 }
@@ -1168,214 +1107,80 @@ private fun MissingReturnDetailsCard(
 }
 
 // ============================================================================
-// STAGE 4: INSTANT IN-APP AADHAAR OTP E-VERIFICATION
-// ============================================================================
-@Composable
-private fun AadhaarEVerificationStage(
-    pan: String,
-    acknowledgmentNumber: String,
-    otpCode: String,
-    onOtpChanged: (String) -> Unit,
-    isVerifying: Boolean,
-    error: String?,
-    onVerify: () -> Unit,
-    onResendOtp: () -> Unit
-) {
-    val maskedMobile = "•••••" + pan.takeLast(4)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "Instant Aadhaar e-Verification",
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "Verify your return immediately u/s 140A. No need to post physical ITR-V to CPC.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(14.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ZeroTaxCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Provisional ITD Submission Reference",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = acknowledgmentNumber,
-                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "A 6-digit verification OTP has been sent by UIDAI to your mobile ending with " + maskedMobile + ".",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Slate600
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = otpCode,
-            onValueChange = onOtpChanged,
-            label = { Text("Enter 6-Digit Aadhaar OTP") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        if (error != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodySmall.copy(color = CrimsonDanger)
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onResendOtp) {
-            Text("Didn't receive OTP? Resend via UIDAI", style = MaterialTheme.typography.labelSmall.copy(color = EnterpriseTeal700))
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        ZeroTaxPrimaryButton(
-            text = "Complete e-Verification u/s 140A",
-            onClick = onVerify,
-            enabled = !isVerifying && otpCode.length == 6,
-            isLoading = isVerifying,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        )
-
-        Spacer(Modifier.height(120.dp))
-    }
-}
-
-// ============================================================================
-// STAGE 5: COMPLETED RETURN & CBDT ITR-V ACKNOWLEDGMENT
+// STAGE 4: FILING ACKNOWLEDGEMENT (E-VERIFY ON THE ITD PORTAL), THEN TRACKING
 // ============================================================================
 @Composable
 private fun CompletedConfirmationStage(
     pan: String,
     acknowledgmentNumber: String,
-    cpcRef: String,
     timestamp: String,
     netRefund: Long,
     bankAccount: BankAccountDetails,
     sectionLabel: String = "Section 139(1)",
     onDone: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+    var showTracking by remember { mutableStateOf(false) }
+
+    if (showTracking) {
+        ReturnTrackingView(
+            tracking = ReturnTrackingInfo(
+                assessmentYear = "2026-27",
+                acknowledgementNumber = acknowledgmentNumber,
+                // E-verification happens on the ITD portal, so the app can't show it as done.
+                verificationMethod = null,
+                isProcessed = false
+            ),
+            // Live status needs the portal bridge's processing check, which this screen doesn't run yet.
+            onRefresh = null,
+            onViewAcknowledgement = { showTracking = false }
+        )
+        return
+    }
+
+    FilingScreenFrame(
+        title = "Filing acknowledgement",
+        subtitle = "Your return is filed. E-verify it on the ITD portal to finish.",
+        primaryLabel = "Track return status",
+        onPrimary = { showTracking = true },
+        secondaryLabel = "Done and clear session",
+        onSecondary = onDone
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ZeroTaxCardShape,
-            colors = CardDefaults.cardColors(containerColor = getEmeraldSuccessBg()),
-            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(EmeraldSuccess),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Return Successfully Filed & Verified",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldSuccess)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Assessment Year 2026-27 • $sectionLabel",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Slate600
-                )
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ZeroTaxCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Official CBDT ITR-V Acknowledgment",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                )
-                Spacer(Modifier.height(8.dp))
-                EnterpriseLedgerRow(label = "Acknowledgment Number", statutoryRef = acknowledgmentNumber, amount = 0L)
-                EnterpriseLedgerRow(label = "CPC Verification Token", statutoryRef = cpcRef, amount = 0L)
-                EnterpriseLedgerRow(label = "Verification Timestamp", statutoryRef = timestamp, amount = 0L)
-                EnterpriseLedgerRow(label = "Refund Scheduled", amount = netRefund, isHighlighted = true)
-                EnterpriseLedgerRow(label = "Crediting Bank Account", statutoryRef = "${bankAccount.bankName} ${bankAccount.accountNumber}", amount = 0L)
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ZeroTaxCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = "Next Steps from Central Processing Centre (CPC):",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "• CPC Bengaluru will process your return under Section 143(1).\n• Intimation will be sent to your registered email.\n• Refund of ₹${netRefund} will be credited directly to your pre-validated bank account.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurfaceVariant else Slate700
-                )
-            }
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        ZeroTaxPrimaryButton(
-            text = "Done & Wipe Ephemeral Session (DPDP §12(3))",
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
+        FilingStatusHeroCard(
+            statusLabel = "Filed",
+            showTick = true,
+            title = "Return filed successfully",
+            subtitle = "AY 2026-27 · $sectionLabel · Income Tax Department"
         )
 
-        Spacer(Modifier.height(120.dp))
+        ZeroTaxCard {
+            Text(
+                text = "Acknowledgment details",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            ZeroTaxKeyValueRow(label = "Acknowledgment no.", value = maskAcknowledgement(acknowledgmentNumber))
+            if (timestamp.isNotBlank()) {
+                ZeroTaxKeyValueRow(label = "Filed on", value = timestamp)
+            }
+            if (netRefund > 0L) {
+                ZeroTaxKeyValueRow(label = "Refund claimed", value = Rupee(netRefund).toString(), isHighlighted = true)
+                maskAccount(bankAccount.bankName, bankAccount.accountNumber)?.let {
+                    ZeroTaxKeyValueRow(label = "Refund bank account", value = it)
+                }
+            }
+            ZeroTaxKeyValueRow(
+                label = "E-verification",
+                value = "On the ITD portal",
+                badgeText = "Pending",
+                badgeTone = BadgeTone.WARNING
+            )
+        }
+
+        FilingNoteCard(
+            heading = "E-verify within 30 days",
+            body = "Sign in to eportal.incometax.gov.in and go to e-File, e-Verify ITR. The department starts processing your return after it's verified.",
+            tone = FilingNoteTone.ALERT
+        )
     }
 }

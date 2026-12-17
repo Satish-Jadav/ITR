@@ -124,13 +124,11 @@ fun BiometricShieldGate(
 
                     Spacer(Modifier.height(20.dp))
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatutoryBadge(text = "AES-256-GCM Vault", tone = BadgeTone.SUCCESS)
-                        StatutoryBadge(text = "E2EE Cloud Vault", tone = BadgeTone.STATUTORY)
-                    }
+                    // Vault access state from the "Review and security states" board.
+                    ZeroTaxVaultAccessCard(
+                        state = if (pinError || pinAttemptCount > 0) VaultAccessState.PIN_REQUIRED else VaultAccessState.LOCKED,
+                        modifier = Modifier.fillMaxWidth(0.85f)
+                    )
 
                     Spacer(Modifier.height(36.dp))
 
