@@ -688,6 +688,9 @@ fun ResidentialStatusAndFamilyArbitrageView() {
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            WorkedExampleNotice("The residency check uses the days you enter. The family tax example uses sample figures, not yours.")
+        }
         // Section 6 Header
         item {
             Card(
@@ -821,6 +824,9 @@ fun RefundAuditAndGstView() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            WorkedExampleNotice("This page is a worked example with sample figures, not your refund or GST data.")
+        }
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50.copy(alpha = 0.5f)),
@@ -942,6 +948,9 @@ fun ScheduleAlAndWealthView() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            WorkedExampleNotice("This page is a worked example with sample assets and figures, not your Schedule AL.")
+        }
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50.copy(alpha = 0.5f)),
@@ -1014,5 +1023,23 @@ fun ScheduleAlAndWealthView() {
                 }
             }
         }
+    }
+}
+
+
+/** Marks a toolkit page whose figures are a fixed example rather than the user's own data. */
+@Composable
+private fun WorkedExampleNotice(text: String) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 }

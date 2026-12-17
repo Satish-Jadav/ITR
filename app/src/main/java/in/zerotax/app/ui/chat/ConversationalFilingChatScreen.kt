@@ -463,7 +463,7 @@ fun ConversationalFilingChatScreen(
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Assessee:", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                                    Text(uiState?.taxpayerFullName?.ifBlank { "SATISH JADAV" } ?: "SATISH JADAV", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
+                                    Text(uiState?.taxpayerFullName?.ifBlank { "Name not added yet" } ?: "Name not added yet", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("PAN / Assessment Year:", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))

@@ -73,6 +73,7 @@ enum class ToolkitTab(val label: String, val icon: ImageVector) {
     FORM_15G_15H("Form 15G/H Zero-TDS", Icons.Default.Security),
     RESIDENTIAL_STATUS("NRI & Family Arbitrage", Icons.Default.Public),
     REFUND_AUDIT_244A("Refund 244A & GST", Icons.Default.Gavel),
+    AFTER_FILING("143(1) Check & Refund Status", Icons.Default.TaskAlt),
     SCHEDULE_AL_WEALTH("Schedule AL & Wealth", Icons.Default.AccountBalance),
     CORPORATE_SUITE("ITR-5/6/7 Corporate", Icons.Default.Domain)
 }
@@ -141,7 +142,7 @@ fun SmartTaxToolkitScreen(
                         Column {
                             Text(
                                 text = activeTool?.label ?: "Smart Tax Toolkit",
-                                style = TextStyle(fontFamily = InterFontFamily,
+                                style = TextStyle(fontFamily = InterFontFamily, 
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isDark) PureWhite else Slate900
@@ -150,7 +151,7 @@ fun SmartTaxToolkitScreen(
                             )
                             Text(
                                 text = if (activeTool != null) "Statutory Calculator" else "Choose a tool or calculator",
-                                style = TextStyle(fontFamily = InterFontFamily,
+                                style = TextStyle(fontFamily = InterFontFamily, 
                                     fontSize = 11.sp,
                                     color = Slate500
                                 )
@@ -178,7 +179,7 @@ fun SmartTaxToolkitScreen(
                     Column {
                         Text(
                             text = "Statutory Tax Toolkit",
-                            style = TextStyle(fontFamily = InterFontFamily,
+                            style = TextStyle(fontFamily = InterFontFamily, 
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDark) PureWhite else Slate900
@@ -187,7 +188,7 @@ fun SmartTaxToolkitScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Specialized calculators for complex statutory provisions",
-                            style = TextStyle(fontFamily = InterFontFamily,
+                            style = TextStyle(fontFamily = InterFontFamily, 
                                 fontSize = 14.sp,
                                 color = if (isDark) Slate400 else Slate600
                             )
@@ -246,7 +247,7 @@ fun SmartTaxToolkitScreen(
                                         Column {
                                             Text(
                                                 text = title,
-                                                style = TextStyle(fontFamily = InterFontFamily,
+                                                style = TextStyle(fontFamily = InterFontFamily, 
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isDark) PureWhite else Slate900
@@ -256,7 +257,7 @@ fun SmartTaxToolkitScreen(
                                             Spacer(Modifier.height(2.dp))
                                             Text(
                                                 text = desc,
-                                                style = TextStyle(fontFamily = InterFontFamily,
+                                                style = TextStyle(fontFamily = InterFontFamily, 
                                                     fontSize = 10.5.sp,
                                                     color = if (isDark) Slate400 else Slate600,
                                                     lineHeight = 14.sp
@@ -310,7 +311,7 @@ fun SmartTaxToolkitScreen(
                                         Column {
                                             Text(
                                                 text = title,
-                                                style = TextStyle(fontFamily = InterFontFamily,
+                                                style = TextStyle(fontFamily = InterFontFamily, 
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isDark) PureWhite else Slate900
@@ -320,7 +321,7 @@ fun SmartTaxToolkitScreen(
                                             Spacer(Modifier.height(2.dp))
                                             Text(
                                                 text = desc,
-                                                style = TextStyle(fontFamily = InterFontFamily,
+                                                style = TextStyle(fontFamily = InterFontFamily, 
                                                     fontSize = 10.5.sp,
                                                     color = if (isDark) Slate400 else Slate600,
                                                     lineHeight = 14.sp
@@ -360,7 +361,7 @@ fun SmartTaxToolkitScreen(
                             ) {
                                 Text(
                                     text = "HRA Quick Exemption",
-                                    style = TextStyle(fontFamily = InterFontFamily,
+                                    style = TextStyle(fontFamily = InterFontFamily, 
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) PureWhite else Slate900
@@ -374,7 +375,7 @@ fun SmartTaxToolkitScreen(
                                 ) {
                                     Text(
                                         text = "MUMBAI · METRO",
-                                        style = TextStyle(fontFamily = InterFontFamily,
+                                        style = TextStyle(fontFamily = InterFontFamily, 
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ForestGreenPrimary
@@ -437,7 +438,7 @@ fun SmartTaxToolkitScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = "₹22,000 / month exempt from tax",
-                                        style = TextStyle(fontFamily = InterFontFamily,
+                                        style = TextStyle(fontFamily = InterFontFamily, 
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ForestGreenPrimary
@@ -453,7 +454,7 @@ fun SmartTaxToolkitScreen(
                 item {
                     Text(
                         text = "More Financial Engines",
-                        style = TextStyle(fontFamily = InterFontFamily,
+                        style = TextStyle(fontFamily = InterFontFamily, 
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Slate600
@@ -589,6 +590,20 @@ fun SmartTaxToolkitScreen(
                     ToolkitTab.FORM_15G_15H -> Form15GOr15HZeroTdsView(pan = pan)
                     ToolkitTab.RESIDENTIAL_STATUS -> ResidentialStatusAndFamilyArbitrageView()
                     ToolkitTab.REFUND_AUDIT_244A -> RefundAuditAndGstView()
+                    ToolkitTab.AFTER_FILING -> {
+                        val st = liveUiState
+                        val result = st?.let { if (it.selectedRegime == `in`.zerotax.core.model.TaxRegime.OLD_REGIME) it.oldRegimeResult else it.newRegimeResult }
+                        AfterFilingView(
+                            pan = pan,
+                            filed = FiledReturnFigures(
+                                grossTotalIncome = result?.grossTotalIncome ?: grossSalary,
+                                deductions = result?.totalChapterVIADeductions ?: 0L,
+                                taxPayable = result?.totalTaxLiabilityRounded288B ?: taxLiability,
+                                tds = st?.let { it.tdsDeposited26As + it.otherTdsCredits.sumOf { c -> c.tds } } ?: tdsClaimed,
+                                challanTax = st?.totalTaxPaidViaChallan ?: 0L
+                            )
+                        )
+                    }
                     ToolkitTab.SCHEDULE_AL_WEALTH -> ScheduleAlAndWealthView()
                     ToolkitTab.CORPORATE_SUITE -> CorporateAndTrustSuiteContent(pan = pan)
                 }
@@ -1260,7 +1275,7 @@ private fun BankReadyStatementView(
                                 Text("Tamper-Evident SHA-256 System Seal", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                             }
                             Text(
-                                text = "Verified via ZeroTax Cloud Engine. Accepted for SBI, HDFC, ICICI Home Loan & Visa Proof.",
+                                text = "Prepared by ZeroTax from your own figures. It isn't issued by the Income Tax Department, so a bank or embassy may ask for your ITR-V or Form 16 instead.",
                                 style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                             )
                         }
@@ -2431,13 +2446,15 @@ private fun ItrUView() {
     var additionalIncomeText by remember { mutableStateOf("") }
     var monthsElapsedText by remember { mutableStateOf("") }
     var interestText by remember { mutableStateOf("") }
+    var notice148A by remember { mutableStateOf(false) }
 
-    val input = remember(additionalIncomeText, monthsElapsedText, interestText) {
+    val input = remember(additionalIncomeText, monthsElapsedText, interestText, notice148A) {
         ItrUInput(
             relevantAssessmentYear = "2024-25",
             additionalIncomeDeclaredRupees = additionalIncomeText.toLongOrNull() ?: 0L,
             monthsElapsedFromEndOfAy = monthsElapsedText.toIntOrNull() ?: 0,
-            interest234A = interestText.toLongOrNull() ?: 0L
+            interest234A = interestText.toLongOrNull() ?: 0L,
+            noticeUnder148AIssued = notice148A
         )
     }
 
@@ -2566,11 +2583,20 @@ private fun ItrUView() {
                         OutlinedTextField(
                             value = monthsElapsedText,
                             onValueChange = { monthsElapsedText = it },
-                            label = { Text("Months from End of AY") },
+                            label = { Text("Months from End of AY (up to 48)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                         )
+                        if ((monthsElapsedText.toIntOrNull() ?: 0) > 36) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = notice148A, onCheckedChange = { notice148A = it })
+                                Text(
+                                    "I've had a section 148A notice for that year",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
                     }
                 }
             }

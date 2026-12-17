@@ -52,6 +52,7 @@ import `in`.zerotax.core.model.TaxRegime
 import `in`.zerotax.core.model.TaxpayerDeclaration
 import `in`.zerotax.core.taxengine.calculator.RegimeComputationResult
 import `in`.zerotax.core.taxengine.compiler.CbdtItr1JsonCompiler
+import `in`.zerotax.core.taxengine.compiler.official.FilingTimingNotes
 import `in`.zerotax.core.taxengine.compiler.official.PrefilledReturn
 import `in`.zerotax.app.viewmodel.ReturnDetailField
 import `in`.zerotax.feature.aiextractor.CopilotExplanation
@@ -142,6 +143,7 @@ fun PortalAssistantScreen(
     var preparedReturnJson by remember { mutableStateOf<String?>(null) }
     // What the official return still needs, shown as prompts on the prepare step.
     var returnGaps by remember { mutableStateOf<List<String>>(emptyList()) }
+    var filedSectionLabel by remember { mutableStateOf("Section 139(1)") }
     val returnSaverLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
@@ -382,6 +384,7 @@ fun PortalAssistantScreen(
                                 }
                                 returnGaps = emptyList()
                                 val officialJson = official?.result?.json
+                                filedSectionLabel = sectionLabelFromJson(officialJson)
                                 val returnFileName = official?.fileName ?: "ITR1_AY2026-27_$assesseePan.json"
                                 val realInput = TaxpayerFinancialInput(
                                     citizenCategory = CitizenCategory.REGULAR_BELOW_60,
@@ -397,6 +400,8 @@ fun PortalAssistantScreen(
                                     aggregateTdsAllowed = tdsClaimed,
                                     totalDiscrepancyAmount = 0L
                                 )
+                                // Older fallback, used only when the official compiler isn't wired in. It always
+                                // writes an on-time 139(1) return; late and revised returns need the official path.
                                 val cbdtJson = officialJson ?: CbdtItr1JsonCompiler.compileItr1Json(
                                     pan = assesseePan,
                                     assessmentYear = "2026-27",
@@ -467,6 +472,7 @@ fun PortalAssistantScreen(
                         timestamp = verificationResult?.timestamp ?: java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
                         netRefund = if (tdsClaimed > taxLiability) tdsClaimed - taxLiability else 0L,
                         bankAccount = selectedBank,
+                        sectionLabel = filedSectionLabel,
                         onDone = {
                             itdClient.purgeSessionAndZeroize()
                             onClose()
@@ -949,6 +955,9 @@ private fun DirectSubmissionStage(
         )
         Spacer(Modifier.height(10.dp))
 
+        FilingTypeCard(details = returnDetails, onChange = onReturnDetailChange)
+        Spacer(Modifier.height(10.dp))
+
         // Active ERI Gateway Badge
         Surface(
             shape = RoundedCornerShape(8.dp),
@@ -1032,6 +1041,79 @@ private fun DirectSubmissionStage(
     }
 }
 
+/** The section the built return was filed under, read from its ReturnFileSec code. */
+internal fun sectionLabelFromJson(json: String?): String {
+    val code = json?.let { Regex("\"ReturnFileSec\"\\s*:\\s*(\\d+)").find(it)?.groupValues?.get(1) }
+    return when (code) {
+        "12" -> "Section 139(4), belated return"
+        "17" -> "Section 139(5), revised return"
+        else -> "Section 139(1)"
+    }
+}
+
+/** Lets the user say they're revising a return, and says in plain words what kind of return they'd file today. */
+@Composable
+private fun FilingTypeCard(
+    details: Map<ReturnDetailField, String>,
+    onChange: (ReturnDetailField, String) -> Unit
+) {
+    var revising by remember { mutableStateOf(details[ReturnDetailField.ORIGINAL_ACK_NO].orEmpty().isNotBlank()) }
+    val today = remember { java.time.LocalDate.now() }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ZeroTaxCardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Filing type",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = FilingTimingNotes.forDate(today, revising),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "I'm revising a return I already filed",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = revising,
+                    onCheckedChange = { on ->
+                        revising = on
+                        if (!on) {
+                            onChange(ReturnDetailField.ORIGINAL_ACK_NO, "")
+                            onChange(ReturnDetailField.ORIGINAL_FILED_DATE, "")
+                        }
+                    }
+                )
+            }
+            if (revising) {
+                Spacer(Modifier.height(8.dp))
+                listOf(ReturnDetailField.ORIGINAL_ACK_NO, ReturnDetailField.ORIGINAL_FILED_DATE).forEach { field ->
+                    OutlinedTextField(
+                        value = details[field].orEmpty(),
+                        onValueChange = { onChange(field, it.trim()) },
+                        label = { Text(field.label) },
+                        placeholder = { Text(field.hint) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (field == ReturnDetailField.ORIGINAL_ACK_NO) KeyboardType.Number else KeyboardType.Text
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Which form field answers each gap the official compiler reports. */
 internal fun fieldsForGap(gap: String): List<ReturnDetailField> = when {
     gap == "Date of birth" -> listOf(ReturnDetailField.DATE_OF_BIRTH)
@@ -1043,6 +1125,8 @@ internal fun fieldsForGap(gap: String): List<ReturnDetailField> = when {
     gap == "PIN code" -> listOf(ReturnDetailField.PIN_CODE)
     gap == "Place of verification" -> listOf(ReturnDetailField.VERIFICATION_PLACE)
     gap.startsWith("Your profession and its 44ADA code") -> listOf(ReturnDetailField.PROFESSION_NAME, ReturnDetailField.PROFESSION_CODE)
+    gap.startsWith("The 15-digit acknowledgement number of the return you are revising") -> listOf(ReturnDetailField.ORIGINAL_ACK_NO)
+    gap.startsWith("The date the return you are revising was filed") -> listOf(ReturnDetailField.ORIGINAL_FILED_DATE)
     else -> emptyList()
 }
 
@@ -1053,6 +1137,8 @@ internal fun explainGap(gap: String): String = when {
     gap == "Mobile number" || gap == "Email address" -> "$gap: add it on the Profile tab."
     gap.startsWith("A bank account") || gap.startsWith("A valid IFSC") -> "$gap: add your refund account on the Profile tab."
     gap == "Surname" -> "Your full name as on your PAN: add it on the Profile tab."
+    gap.startsWith("The payment date of challan") -> "$gap: correct it in your tax payments (Schedule IT)."
+    gap.startsWith("BSR code, date and serial number of each advance tax challan") -> "$gap: add each challan in your tax payments (Schedule IT)."
     else -> gap
 }
 
@@ -1212,6 +1298,7 @@ private fun CompletedConfirmationStage(
     timestamp: String,
     netRefund: Long,
     bankAccount: BankAccountDetails,
+    sectionLabel: String = "Section 139(1)",
     onDone: () -> Unit
 ) {
     Column(
@@ -1253,7 +1340,7 @@ private fun CompletedConfirmationStage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Assessment Year 2026-27 • Section 139(1)",
+                    text = "Assessment Year 2026-27 • $sectionLabel",
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate600
                 )
