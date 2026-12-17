@@ -33,7 +33,13 @@ data class Itr1Figures(
     val totalTaxAndInterest: Long,
     val taxesPaid: Long,
     val balancePayable: Long,
-    val refundDue: Long
+    val refundDue: Long,
+    val interest234A: Long = 0L,
+    val interest234B: Long = 0L,
+    val interest234C: Long = 0L,
+    val fee234I: Long = 0L,
+    /** The section the return is filed under. */
+    val filingSection: ReturnFiledSection = ReturnFiledSection.ON_OR_BEFORE_DUE_DATE_139_1
 )
 
 /**
@@ -54,6 +60,7 @@ object OfficialItr1Compiler {
     private val DATE = Regex("[12]\\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])")
     private val SOFTWARE_ID = Regex("SW[0-9]{8}")
     private val IFSC = Regex("[A-Z]{4}0[A-Z0-9]{6}")
+    private val ACK_NO = Regex("[0-9]{15}")
     private val EMAIL = Regex("[.a-zA-Z0-9_\\-]+@[a-zA-Z0-9_\\-]+([a-zA-Z0-9_\\-]*\\.[a-zA-Z0-9_\\-]+)+")
 
     /** HRA, LTA and the other personal allowances are not exempt under the new regime (115BAC). */
@@ -63,7 +70,7 @@ object OfficialItr1Compiler {
     )
 
     fun compile(input: OfficialItr1Input): OfficialReturnResult {
-        val core = buildCore(input, businessIncome = 0L, higherForm = "ITR-2")
+        val core = buildCore(input, businessIncome = 0L, higherForm = "ITR-2", dueDate = Ay2026FilingCalendar.ITR1_DUE_DATE)
         val json = core.form?.let { JSONObject().put("ITR", JSONObject().put("ITR1", it)).toString(2) }
         return core.result.copy(json = json)
     }
@@ -71,7 +78,7 @@ object OfficialItr1Compiler {
     /** The return built in ITR-1's layout. ITR-4 reuses it and adds Schedule BP. */
     internal class CoreBuild(val result: OfficialReturnResult, val form: JSONObject?)
 
-    internal fun buildCore(input: OfficialItr1Input, businessIncome: Long, higherForm: String): CoreBuild {
+    internal fun buildCore(input: OfficialItr1Input, businessIncome: Long, higherForm: String, dueDate: java.time.LocalDate): CoreBuild {
         val missing = mutableListOf<String>()
         val notEligible = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -133,21 +140,64 @@ object OfficialItr1Compiler {
         val section89 = min(max(0L, input.section89Relief), grossTaxLiability)
         val netTaxLiability = grossTaxLiability - section89
 
-        val lateFee = lateFee234F(input.returnFiledSection, totalIncome, oldRegime, age)
-        val interestTotal = input.interest234A + input.interest234B + input.interest234C + lateFee
-        val totalTaxAndInterest = netTaxLiability + interestTotal
-
         val tdsSalary = input.tdsOnSalary.sumOf { it.tds }
         val tdsOther = input.tdsOtherThanSalary.sumOf { it.tdsClaimedThisYear }
         val advanceTax = input.advanceTaxChallans.sumOf { it.amount }
         val selfAssessment = input.selfAssessmentChallans.sumOf { it.amount }
         val taxesPaid = tdsSalary + tdsOther + input.tcsTotal + advanceTax + selfAssessment
+
+        // Filing section, fees and interest. With a filing date the compiler decides them itself.
+        val filingDate = input.filingDate?.let { ReturnFilingWindow.parseDate(it) }
+        if (input.filingDate != null && filingDate == null) missing += "The date you are filing on"
+        val timing = filingDate?.let { ReturnFilingWindow.decide(dueDate, it, input.originalReturn) }
+        timing?.blockedReason?.let { notEligible += it }
+        val section = timing?.section
+            ?: if (input.originalReturn != null) ReturnFiledSection.REVISED_139_5 else input.returnFiledSection
+        val originalDate = input.originalReturn?.let { ReturnFilingWindow.parseDate(it.filedOn) }
+        if (section == ReturnFiledSection.REVISED_139_5) {
+            val original = input.originalReturn
+            if (original == null || !ACK_NO.matches(original.acknowledgementNo.trim())) {
+                missing += "The 15-digit acknowledgement number of the return you are revising"
+            }
+            if (original == null || originalDate == null) missing += "The date the return you are revising was filed"
+        }
+        val lateFeeApplies = timing?.lateFeeApplies ?: (section == ReturnFiledSection.BELATED_139_4)
+        val lateFee = lateFee234F(lateFeeApplies, totalIncome, oldRegime, age)
+        val fee234I = if (timing?.revisionFeeApplies == true) (if (totalIncome <= 5_00_000L) 1_000L else 5_000L) else 0L
+        val interest = if (timing != null) {
+            val advance = datedPayments(input.advanceTaxChallans, missing)
+            val selfPaid = datedPayments(input.selfAssessmentChallans, missing)
+            Section234Calculator.compute(Section234Input(
+                taxLiability = netTaxLiability,
+                tdsAndTcs = tdsSalary + tdsOther + input.tcsTotal,
+                advanceTaxPayments = advance,
+                selfAssessmentPayments = selfPaid,
+                dueDate = dueDate,
+                // A revision replaces a return already furnished, so 234A stops at the original's date.
+                returnDate = if (section == ReturnFiledSection.REVISED_139_5 && originalDate != null) originalDate else timing.filingDate,
+                interest234BUntil = timing.filingDate,
+                presumptiveIncome = businessIncome > 0L,
+                noAdvanceTaxLiability = age.isSenior && businessIncome == 0L
+            ))
+        } else {
+            Section234Interest(input.interest234A, input.interest234B, input.interest234C)
+        }
+        val interestTotal = interest.total + lateFee + fee234I
+        val totalTaxAndInterest = netTaxLiability + interestTotal
+
         val balancePayable = roundTo10(max(0L, totalTaxAndInterest - taxesPaid))
         val refundDue = roundTo10(max(0L, taxesPaid - totalTaxAndInterest))
+        if (timing != null && balancePayable > 0L) {
+            warnings += "₹$balancePayable is still payable. Pay it as self-assessment tax (challan 280) before you upload, then add the challan here so the return shows it paid."
+        }
+        if (timing != null && lateFee > 0L) {
+            warnings += "Filed after the due date, so the return includes the ₹$lateFee late filing fee under section 234F."
+        }
 
         val figures = Itr1Figures(
             grossSalary, incomeFromSalary, incomeFromHp, incomeOthSrc, grossTotalIncome, via.total, totalIncome,
-            slabTax, rebate, cess, netTaxLiability, lateFee, totalTaxAndInterest, taxesPaid, balancePayable, refundDue
+            slabTax, rebate, cess, netTaxLiability, lateFee, totalTaxAndInterest, taxesPaid, balancePayable, refundDue,
+            interest.interest234A, interest.interest234B, interest.interest234C, fee234I, section
         )
         if (missing.isNotEmpty() || notEligible.isNotEmpty()) {
             return CoreBuild(OfficialReturnResult(null, missing, notEligible, warnings, figures), null)
@@ -162,11 +212,15 @@ object OfficialItr1Compiler {
             .put("SchemaVer", "Ver1.0")
             .put("FormVer", "Ver1.0"))
         itr1.put("PersonalInfo", personalInfo(input))
-        itr1.put("FilingStatus", JSONObject()
-            .put("ReturnFileSec", input.returnFiledSection.code)
+        val filingStatus = JSONObject()
+            .put("ReturnFileSec", section.code)
             .put("OptOutNewTaxRegime", if (oldRegime) "Y" else "N")
-            .put("AsseseeRepFlg", "N")
-            .put("ItrFilingDueDate", "2026-07-31"))
+        if (section == ReturnFiledSection.REVISED_139_5 && input.originalReturn != null && originalDate != null) {
+            filingStatus.put("ReceiptNo", input.originalReturn.acknowledgementNo.trim())
+                .put("OrigRetFiledDate", originalDate.toString())
+        }
+        filingStatus.put("AsseseeRepFlg", "N").put("ItrFilingDueDate", dueDate.toString())
+        itr1.put("FilingStatus", filingStatus)
 
         val incomeDed = JSONObject()
             .put("GrossSalary", grossSalary)
@@ -215,10 +269,11 @@ object OfficialItr1Compiler {
             .put("NetTaxLiability", netTaxLiability)
             .put("TotalIntrstPay", interestTotal)
             .put("IntrstPay", JSONObject()
-                .put("IntrstPayUs234A", input.interest234A)
-                .put("IntrstPayUs234B", input.interest234B)
-                .put("IntrstPayUs234C", input.interest234C)
-                .put("LateFilingFee234F", lateFee))
+                .put("IntrstPayUs234A", interest.interest234A)
+                .put("IntrstPayUs234B", interest.interest234B)
+                .put("IntrstPayUs234C", interest.interest234C)
+                .put("LateFilingFee234F", lateFee)
+                .also { if (fee234I > 0L) it.put("FeeFurnish234I", fee234I) })
             .put("TotTaxPlusIntrstPay", totalTaxAndInterest))
 
         itr1.put("TaxPaid", JSONObject()
@@ -523,8 +578,16 @@ object OfficialItr1Compiler {
         return tax.roundToLong()
     }
 
-    private fun lateFee234F(section: ReturnFiledSection, totalIncome: Long, oldRegime: Boolean, age: TaxAge): Long {
-        if (section != ReturnFiledSection.BELATED_139_4) return 0L
+    /** Challans as dated payments; a challan whose date can't be read is reported as missing. */
+    private fun datedPayments(challans: List<ChallanEntry>, missing: MutableList<String>): List<DatedPayment> =
+        challans.mapNotNull { c ->
+            val date = ReturnFilingWindow.parseDate(c.dateDeposited)
+            if (date == null) missing += "The payment date of challan ${c.challanSerialNo} (BSR ${c.bsrCode})"
+            date?.let { DatedPayment(it, c.amount) }
+        }
+
+    private fun lateFee234F(applies: Boolean, totalIncome: Long, oldRegime: Boolean, age: TaxAge): Long {
+        if (!applies) return 0L
         val basicExemption = if (!oldRegime) 4_00_000L else when {
             age.isSuperSenior -> 5_00_000L
             age.isSenior -> 3_00_000L

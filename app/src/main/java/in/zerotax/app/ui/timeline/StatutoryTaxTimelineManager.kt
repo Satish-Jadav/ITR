@@ -27,6 +27,13 @@ import `in`.zerotax.app.ui.components.*
 import `in`.zerotax.app.ui.components.*
 import `in`.zerotax.app.ui.theme.*
 import `in`.zerotax.core.security.network.ZeroTaxCloudApiBridge
+import `in`.zerotax.core.taxengine.calendar.DeadlineKind
+import `in`.zerotax.core.taxengine.calendar.TaxDeadlineCalendar
+import `in`.zerotax.app.reminders.DeadlineReminders
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -92,61 +99,22 @@ object StatutoryTaxTimelineManager {
                 return dynamicMilestones.toList()
             }
         }
-        val currentYear = referenceDate.year
-        return listOf(
+        // Worked out from the rules, so the list stays right after this season ends.
+        return TaxDeadlineCalendar.upcoming(referenceDate, count = 8).map { d ->
             TaxMilestone(
-                title = "ITR Filing Window Opens",
-                dateText = "1st April $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.APRIL, 1),
-                description = "CBDT opens e-filing portal. Employers issue Form 16 Part A & B.",
-                statutorySection = "Sec 139(1)"
-            ),
-            TaxMilestone(
-                title = "Q1 Advance Tax Due",
-                dateText = "15th June $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.JUNE, 15),
-                description = "15% advance tax payable if net tax liability exceeds ₹10,000.",
-                statutorySection = "Sec 208 / 211"
-            ),
-            TaxMilestone(
-                title = "Mid-Season 30-Day Reminder",
-                dateText = "1st July $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.JULY, 1),
-                description = "Form 16 fully reflected in AIS/TIS. Ideal time to file for quick refunds.",
-                statutorySection = "Sec 139(1)"
-            ),
-            TaxMilestone(
-                title = "Urgent 6-Day Penalty Warning",
-                dateText = "25th July $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.JULY, 25),
-                description = "Final countdown before mandatory ₹5,000 late fee u/s 234F kicks in.",
-                statutorySection = "Sec 234F",
-                isCritical = true
-            ),
-            TaxMilestone(
-                title = "Statutory Filing Deadline (ITR-1 / ITR-4)",
-                dateText = "31st July $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.JULY, 31),
-                description = "Last day to file timely original return without interest or late fee.",
-                statutorySection = "Sec 139(1)",
-                isCritical = true
-            ),
-            TaxMilestone(
-                title = "Tax Audit Filing Deadline",
-                dateText = "31st October $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.OCTOBER, 31),
-                description = "Due date for businesses & professionals subject to audit u/s 44AB.",
-                statutorySection = "Sec 44AB / 139(1)"
-            ),
-            TaxMilestone(
-                title = "Belated / Revised Return Closes",
-                dateText = "31st December $currentYear",
-                targetDate = LocalDate.of(currentYear, Month.DECEMBER, 31),
-                description = "Final statutory cutoff for belated u/s 139(4) or revised u/s 139(5).",
-                statutorySection = "Sec 139(4) / 139(5)",
-                isCritical = true
+                title = d.title,
+                dateText = d.date.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy")),
+                targetDate = d.date,
+                description = d.detail,
+                statutorySection = when (d.kind) {
+                    DeadlineKind.ADVANCE_TAX -> "Sec 208 / 211"
+                    DeadlineKind.RETURN_DUE -> "Sec 139(1)"
+                    DeadlineKind.BELATED_LAST_DAY -> "Sec 139(4)"
+                    DeadlineKind.REVISED_LAST_DAY -> "Sec 139(5)"
+                },
+                isCritical = d.kind != DeadlineKind.ADVANCE_TAX
             )
-        )
+        }
     }
 
     fun daysUntilJuly31(referenceDate: LocalDate = LocalDate.now()): Long {
@@ -168,9 +136,20 @@ fun StatutoryTimelineBanner(
     modifier: Modifier = Modifier,
     onOpenReminderModal: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var showReminderModal by remember { mutableStateOf(false) }
-    var remindersSubscribed by remember { mutableStateOf(true) }
-    val daysLeft = remember { StatutoryTaxTimelineManager.daysUntilJuly31() }
+    var remindersSubscribed by remember { mutableStateOf(DeadlineReminders.isEnabled(context)) }
+    var permissionRefused by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionRefused = !granted
+        if (granted) {
+            DeadlineReminders.setEnabled(context, true)
+            remindersSubscribed = true
+        }
+    }
+    val today = remember { java.time.LocalDate.now() }
+    val nextDeadline = remember { TaxDeadlineCalendar.next(today) }
+    val daysLeft = nextDeadline?.let { TaxDeadlineCalendar.daysUntil(today, it) } ?: 0L
 
     LaunchedEffect(Unit) {
         StatutoryTaxTimelineManager.syncDynamicTimelineFromCloud()
@@ -219,7 +198,7 @@ fun StatutoryTimelineBanner(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Due Date: July 31, 2026",
+                            text = nextDeadline?.let { "${it.title}: " + it.date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) } ?: "Tax calendar",
                             style = TextStyle(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
@@ -228,7 +207,7 @@ fun StatutoryTimelineBanner(
                         )
                     }
                     Text(
-                        text = "Filing window open • Section 139(1)",
+                        text = nextDeadline?.let { "AY ${it.assessmentYear}" } ?: "",
                         style = TextStyle(
                             color = Slate500,
                             fontSize = 11.sp
@@ -247,7 +226,7 @@ fun StatutoryTimelineBanner(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "$daysLeft Days Left",
+                        text = if (daysLeft == 0L) "Today" else if (daysLeft == 1L) "1 day left" else "$daysLeft days left",
                         style = TextStyle(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -262,7 +241,15 @@ fun StatutoryTimelineBanner(
     if (showReminderModal) {
         StatutoryReminderModal(
             remindersEnabled = remindersSubscribed,
-            onToggleReminders = { remindersSubscribed = it },
+            permissionRefused = permissionRefused,
+            onToggleReminders = { on ->
+                if (on && !DeadlineReminders.canNotify(context) && Build.VERSION.SDK_INT >= 33) {
+                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    DeadlineReminders.setEnabled(context, on)
+                    remindersSubscribed = on
+                }
+            },
             onDismiss = { showReminderModal = false }
         )
     }
@@ -275,7 +262,8 @@ fun StatutoryTimelineBanner(
 fun StatutoryReminderModal(
     remindersEnabled: Boolean,
     onToggleReminders: (Boolean) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    permissionRefused: Boolean = false
 ) {
     val milestones = remember { StatutoryTaxTimelineManager.getMilestones() }
 
@@ -297,11 +285,11 @@ fun StatutoryReminderModal(
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(
-                        "CBDT Tax Calendar & Reminders",
+                        "Tax calendar & reminders",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        "Assessment Year 2026-27 (FY 2025-26)",
+                        "Upcoming income-tax dates",
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     )
                 }
@@ -328,12 +316,13 @@ fun StatutoryReminderModal(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Local Device Notifications",
+                        "Deadline reminders",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        "Alerts at start, 30-day, and final 6-day deadlines. Local device schedule.",
+                        if (permissionRefused) "Notifications are off for ZeroTax. You can allow them in your phone's settings."
+                        else "A reminder 3 days before each date below and on the day, at 9 am. Set on this phone only.",
                         style = MaterialTheme.typography.bodySmall.copy(color = Slate600, fontSize = 11.sp)
                     )
                 }

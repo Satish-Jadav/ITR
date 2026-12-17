@@ -85,7 +85,7 @@ object OfficialItr4Compiler {
             extraMissing += "Form 10-IEA filing date and 15-digit acknowledgement number (needed for the old regime with business income)"
         }
 
-        val core = OfficialItr1Compiler.buildCore(input.base, businessIncome, higherForm = "ITR-3")
+        val core = OfficialItr1Compiler.buildCore(input.base, businessIncome, higherForm = "ITR-3", dueDate = Ay2026FilingCalendar.ITR4_DUE_DATE)
         val missing = core.result.missing + extraMissing
         val notEligible = core.result.notEligible + extraNotEligible
         val warnings = core.result.warnings + extraWarnings
@@ -104,11 +104,17 @@ object OfficialItr4Compiler {
             .put("FormVer", "Ver1.0"))
         itr4.put("PersonalInfo", itr1.getJSONObject("PersonalInfo").put("Status", "I"))
 
+        // Filing section, revision details and due date come from the ITR-1 build.
+        val core1Filing = itr1.getJSONObject("FilingStatus")
         val filing = JSONObject()
-            .put("ReturnFileSec", input.base.returnFiledSection.code)
+            .put("ReturnFileSec", core1Filing.getInt("ReturnFileSec"))
             .put("Form10IEAEarlierAYOldRegime", "N")
-            .put("AsseseeRepFlg", "N")
-            .put("ItrFilingDueDate", "2026-08-31")
+        if (core1Filing.has("ReceiptNo")) {
+            filing.put("ReceiptNo", core1Filing.getString("ReceiptNo"))
+                .put("OrigRetFiledDate", core1Filing.getString("OrigRetFiledDate"))
+        }
+        filing.put("AsseseeRepFlg", "N")
+            .put("ItrFilingDueDate", core1Filing.getString("ItrFilingDueDate"))
         if (oldRegime) {
             val f = input.form10IeaThisYear!!
             filing.put("F10IEACurrAYOldRegime", "Y")

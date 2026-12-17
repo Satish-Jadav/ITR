@@ -291,8 +291,18 @@ class AdvancedIndustryTaxFeaturesTestSuite {
         val expected50Surcharge = (resultBetween12And24m.taxAndInterestBaseFor140B * 0.50).toLong()
         assertEquals(expected50Surcharge, resultBetween12And24m.additionalTaxSurcharge140B)
 
-        // Case 3: Beyond 24 months (Statutorily barred)
-        val inputBarred = inputWithin12m.copy(monthsElapsedFromEndOfAy = 28)
+        // Case 3: 24 to 36 months (60%) and 36 to 48 months (70%), from the Finance Act, 2025
+        val result30m = `in`.zerotax.core.taxengine.advanced.ItrUAdditionalTaxCalculator.computeItrUAdditionalTax(inputWithin12m.copy(monthsElapsedFromEndOfAy = 30))
+        assertTrue(result30m.isEligibleToFileItrU)
+        assertEquals((result30m.taxAndInterestBaseFor140B * 0.60).toLong(), result30m.additionalTaxSurcharge140B)
+        val result40m = `in`.zerotax.core.taxengine.advanced.ItrUAdditionalTaxCalculator.computeItrUAdditionalTax(inputWithin12m.copy(monthsElapsedFromEndOfAy = 40))
+        assertTrue(result40m.isEligibleToFileItrU)
+        assertEquals((result40m.taxAndInterestBaseFor140B * 0.70).toLong(), result40m.additionalTaxSurcharge140B)
+        val result40mNotice = `in`.zerotax.core.taxengine.advanced.ItrUAdditionalTaxCalculator.computeItrUAdditionalTax(inputWithin12m.copy(monthsElapsedFromEndOfAy = 40, noticeUnder148AIssued = true))
+        assertFalse(result40mNotice.isEligibleToFileItrU)
+
+        // Case 4: Beyond 48 months (Statutorily barred)
+        val inputBarred = inputWithin12m.copy(monthsElapsedFromEndOfAy = 49)
         val resultBarred = `in`.zerotax.core.taxengine.advanced.ItrUAdditionalTaxCalculator.computeItrUAdditionalTax(inputBarred)
         assertFalse(resultBarred.isEligibleToFileItrU)
         assertEquals(`in`.zerotax.core.taxengine.advanced.ItrUAdditionalTaxCalculator.ItrUTimeWindow.TIME_BARRED, resultBarred.timeWindow)

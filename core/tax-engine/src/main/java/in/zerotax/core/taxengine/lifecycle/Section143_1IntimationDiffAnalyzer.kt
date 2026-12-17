@@ -4,8 +4,10 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Section 33.1: Automated Section 143(1) Intimation PDF vs. Filed ITR Diff Analyzer
- * & Section 154 Rectification Builder.
+ * Section 33.1: Section 143(1) intimation vs. filed ITR diff analyzer.
+ *
+ * Note: the portal has no JSON upload for a Section 154 request, so the
+ * section154RectificationJsonPayload is only a summary of the credits for the user's records.
  *
  * Compares:
  * - Column A: "As Provided by Taxpayer in Return of Income"
@@ -195,19 +197,19 @@ object Section143_1IntimationDiffAnalyzer {
                 append("Your return has been accepted exactly as filed. No further action is required from your side.")
             }
             IntimationDiscrepancyVerdict.REFUND_DETERMINED_WITH_244A_INTEREST -> {
-                append("Refund of ₹${abs(colB.netPayableOrRefundableRupees)} has been credited/dispatched by CPC. ")
+                append("CPC has worked out a refund of ₹${abs(colB.netPayableOrRefundableRupees)}. It is paid to your pre-validated bank account; the e-Filing portal shows when it is issued. ")
                 if (colB.interest244ARefundRupees > 0L) {
                     append("Includes ₹${colB.interest244ARefundRupees} interest u/s 244A (0.5% per month).")
                 }
             }
             IntimationDiscrepancyVerdict.TAX_CREDIT_MISMATCH_SECTION_154 -> {
-                append("Recommended Action: Submit an online Rectification Request under Section 154 on the e-Filing portal for 'Tax Credit Mismatch Correction'. You can use the auto-generated Section 154 payload from ZeroTax.")
+                append("Recommended Action: First check that the missing credit shows in your Form 26AS/AIS; if it doesn't, ask the deductor to correct their TDS return. Then file a rectification request under Section 154 on the e-Filing portal (Services > Rectification), choosing 'Tax Credit Mismatch Correction'.")
             }
             IntimationDiscrepancyVerdict.INCOME_OMISSION_SECTION_139_5 -> {
-                append("Recommended Action: File a Revised Return under Section 139(5) to incorporate the omitted income before the December 31 statutory cut-off to avoid penalty u/s 270A.")
+                append("Recommended Action: If the added income is really yours, file a Revised Return under Section 139(5) to include it. You can revise until 31 March after the end of the assessment year (31 March 2027 for AY 2026-27); a fee under Section 234I applies after 31 December. If the income isn't yours, give feedback on the AIS entry on the e-Filing portal.")
             }
             IntimationDiscrepancyVerdict.DEMAND_NOTICE_SECTION_143_1_A -> {
-                append("Recommended Action: Review the variances listed above. If correct, pay via UPI Challan 280 within 30 days to stop Section 220(2) 1% per month interest.")
+                append("Recommended Action: Review the differences listed above. If the demand is right, pay it with Challan 280 within 30 days, since interest under Section 220(2) runs at 1% a month after that. If you disagree, respond on the e-Filing portal under Pending Actions > Response to Outstanding Demand.")
             }
         }
     }

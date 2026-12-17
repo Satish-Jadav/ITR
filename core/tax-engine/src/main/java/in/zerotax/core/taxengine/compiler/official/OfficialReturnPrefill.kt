@@ -60,6 +60,17 @@ data class ReturnProfile(
 
     val selfAssessmentTaxPaidTotal: Long = 0L,
     val selfAssessmentChallans: List<ChallanEntry> = emptyList(),
+    /** Advance tax paid during FY 2025-26, and its challans with dates. */
+    val advanceTaxPaidTotal: Long = 0L,
+    val advanceTaxChallans: List<ChallanEntry> = emptyList(),
+    /**
+     * Date the return will be filed, yyyy-MM-dd (normally today). It decides between an on-time,
+     * belated or revised return and the fees and interest that go with it. Blank leaves the
+     * return marked as filed on time with no interest.
+     */
+    val filingDate: String = "",
+    /** Set when the user is revising a return they already filed. */
+    val originalReturn: OriginalReturn? = null,
 
     val bankIfsc: String = "",
     val bankName: String = "",
@@ -185,6 +196,9 @@ object OfficialReturnPrefill {
         if (p.selfAssessmentTaxPaidTotal > 0L && p.selfAssessmentChallans.isEmpty()) {
             missing += "BSR code, date and serial number of your tax payment challan"
         }
+        if (p.advanceTaxPaidTotal > 0L && p.advanceTaxChallans.isEmpty()) {
+            missing += "BSR code, date and serial number of each advance tax challan"
+        }
         if (old && p.homeLoanInterest > 0L && p.homeLoan == null) {
             missing += "Home loan lender, account number and sanction date"
         }
@@ -245,6 +259,9 @@ object OfficialReturnPrefill {
                 }
             },
             selfAssessmentChallans = p.selfAssessmentChallans,
+            advanceTaxChallans = p.advanceTaxChallans,
+            filingDate = p.filingDate.trim().ifBlank { null },
+            originalReturn = p.originalReturn,
             bankAccounts = if (p.bankIfsc.isNotBlank() && p.bankAccountNo.isNotBlank()) {
                 listOf(RefundBankAccount(p.bankIfsc.trim().uppercase(), p.bankName.trim(), p.bankAccountNo.trim(), useForRefund = true))
             } else emptyList(),

@@ -16,7 +16,18 @@ data class OfficialItr1Input(
     val address: OfficialAddress,
     val employerCategory: EmployerCategory = EmployerCategory.NOT_APPLICABLE,
     val optOutOfNewRegime: Boolean = false,
+    /**
+     * Used only when [filingDate] is null. With a filing date the compiler picks the section itself
+     * from [ReturnFilingWindow].
+     */
     val returnFiledSection: ReturnFiledSection = ReturnFiledSection.ON_OR_BEFORE_DUE_DATE_139_1,
+    /**
+     * The date the return will be filed, yyyy-MM-dd. When set, the compiler picks 139(1), 139(4) or
+     * 139(5), adds the 234F and 234I fees and works out 234A, 234B and 234C interest itself.
+     */
+    val filingDate: String? = null,
+    /** Set for a revised return: the return it replaces. */
+    val originalReturn: OriginalReturn? = null,
     val salaries: List<SalaryFromEmployer> = emptyList(),
     val exemptAllowances: List<ExemptAllowance> = emptyList(),
     val professionalTax: Long = 0L,
@@ -26,6 +37,7 @@ data class OfficialItr1Input(
     val ltcg112A: Ltcg112AInput? = null,
     val deductions: ChapterViaClaims = ChapterViaClaims(),
     val section89Relief: Long = 0L,
+    /** Used only when [filingDate] is null; otherwise the compiler works the interest out. */
     val interest234A: Long = 0L,
     val interest234B: Long = 0L,
     val interest234C: Long = 0L,
@@ -67,7 +79,8 @@ enum class EmployerCategory(val code: String) {
 }
 
 enum class ReturnFiledSection(val code: Int) {
-    ON_OR_BEFORE_DUE_DATE_139_1(11), BELATED_139_4(12), REVISED_139_5(13)
+    // Codes from the schema's ReturnFileSec list: 11 = 139(1), 12 = 139(4), 17 = 139(5).
+    ON_OR_BEFORE_DUE_DATE_139_1(11), BELATED_139_4(12), REVISED_139_5(17)
 }
 
 data class SalaryFromEmployer(

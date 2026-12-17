@@ -63,8 +63,8 @@ data class AuditLedgerEntry(
 @Composable
 fun SmallBusinessAuditSuiteScreen(
     pan: String,
-    caName: String = "CA Rajesh Sharma, FCA",
-    caMembership: String = "124856",
+    caName: String = "No CA added yet",
+    caMembership: String = "Not added",
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
