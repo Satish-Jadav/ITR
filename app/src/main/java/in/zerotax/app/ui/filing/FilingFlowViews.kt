@@ -1,7 +1,6 @@
 package `in`.zerotax.app.ui.filing
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -26,8 +23,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import `in`.zerotax.app.ui.components.ZeroTaxCard
@@ -49,14 +42,14 @@ import `in`.zerotax.app.ui.theme.*
 import `in`.zerotax.core.model.Rupee
 
 // ============================================================================
-// FILING, E-VERIFICATION AND TRACKING (Figma screens after "14 · Notice defense":
-// Review your return, Verify with Aadhaar OTP, Aadhaar OTP expired, Verify with
-// EVC, Filing acknowledgement, Track your return, Your return is processed,
-// Track your refund). Shared pieces first, then the screens that are not part
+// FILING AND TRACKING (Figma screens after "14 · Notice defense": Review your
+// return, Filing acknowledgement, Track your return, Your return is processed,
+// Track your refund). The Aadhaar OTP and EVC screens are left out on purpose:
+// e-verification happens on the ITD portal. Shared pieces first, then the screens that are not part
 // of the portal filing stages.
 // ============================================================================
 
-/** How the return was e-verified. */
+/** How the return was e-verified on the ITD portal, when known. */
 enum class EVerificationMethod(val label: String) {
     AADHAAR_OTP("Aadhaar OTP"),
     EVC("EVC")
@@ -223,7 +216,7 @@ fun FilingNoteCard(
     }
 }
 
-/** Mint panel with an icon and a short explanation (the "Aadhaar OTP" and "EVC" panels). */
+/** Mint panel with an icon and a short explanation. */
 @Composable
 fun FilingInfoPanel(
     title: String,
@@ -309,59 +302,6 @@ fun FilingTimelineCard(title: String, steps: List<FilingTimelineStep>, modifier:
     }
 }
 
-/**
- * Six boxes for a one-time code. The digits are typed into one hidden field;
- * each box shows a dot once its digit is entered, so the code is never shown.
- */
-@Composable
-fun OtpCodeBoxes(
-    code: String,
-    onCodeChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    length: Int = 6,
-    enabled: Boolean = true
-) {
-    val isDark = isSystemInDarkTheme()
-    val brand = if (isDark) SageMintLight else ForestGreenPrimary
-    BasicTextField(
-        value = code,
-        onValueChange = { input ->
-            val digits = input.filter { it.isDigit() }.take(length)
-            onCodeChange(digits)
-        },
-        enabled = enabled,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        modifier = modifier.fillMaxWidth(),
-        decorationBox = {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(length) { index ->
-                    val filled = index < code.length
-                    val focused = enabled && index == code.length
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(ZeroTaxInnerShape)
-                            .background(zeroTaxInnerTileColor())
-                            .border(
-                                width = if (focused) 1.5.dp else 1.dp,
-                                color = if (focused) brand else zeroTaxCardBorderColor(),
-                                shape = ZeroTaxInnerShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (!enabled) "–" else if (filled) "•" else "",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    )
-}
-
 /** Page frame shared by the filing screens: intro, content, then the two buttons. */
 @Composable
 fun FilingScreenFrame(
@@ -404,76 +344,6 @@ fun FilingScreenFrame(
             )
         }
         Spacer(Modifier.height(96.dp))
-    }
-}
-
-// ----------------------------------------------------------------------------
-// Verify with EVC
-// ----------------------------------------------------------------------------
-
-/**
- * "Verify with EVC". An EVC is a 10-character code generated on the Income
- * Tax Department portal. When [onSubmit] is null, the app has no way to send
- * the code itself, so the screen says where to use it instead of offering a
- * button that does nothing.
- */
-@Composable
-fun EvcVerificationView(
-    evcCode: String,
-    onEvcCodeChange: (String) -> Unit,
-    onBackToAadhaar: () -> Unit,
-    modifier: Modifier = Modifier,
-    onSubmit: (() -> Unit)? = null,
-    isVerifying: Boolean = false,
-    error: String? = null
-) {
-    FilingScreenFrame(
-        title = "Verify with EVC",
-        subtitle = "Use an Electronic Verification Code to finish filing.",
-        primaryLabel = if (onSubmit != null) "Verify and complete filing" else null,
-        onPrimary = { onSubmit?.invoke() },
-        primaryEnabled = evcCode.length == 10 && !isVerifying,
-        primaryLoading = isVerifying,
-        secondaryLabel = "Back to Aadhaar OTP",
-        onSecondary = onBackToAadhaar,
-        modifier = modifier
-    ) {
-        FilingProgressStepper(currentStage = 3, allDone = true)
-        FilingInfoPanel(
-            title = "Electronic Verification Code",
-            body = "Use a code generated through an eligible method on the Income Tax Department portal."
-        )
-        ZeroTaxCard {
-            Text(text = "Enter your EVC", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = evcCode,
-                onValueChange = { input -> onEvcCodeChange(input.filter { it.isLetterOrDigit() }.take(10).uppercase()) },
-                label = { Text("Verification code") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                shape = ZeroTaxInnerShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = if (isSystemInDarkTheme()) SageMintLight else ForestGreenPrimary,
-                    unfocusedBorderColor = zeroTaxCardBorderColor()
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = error ?: "Your EVC is a 10-character code.",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (error != null) RosePillText else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        FilingNoteCard(
-            heading = if (onSubmit != null) "Don't have a code?" else "Where to use it",
-            body = if (onSubmit != null) {
-                "Generate an EVC through an available method on the ITD portal, then return here."
-            } else {
-                "Enter this code on the ITD portal under e-File, e-Verify ITR. This app can't send an EVC for you yet."
-            }
-        )
     }
 }
 

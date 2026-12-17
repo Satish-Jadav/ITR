@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import `in`.zerotax.app.ui.components.*
 import `in`.zerotax.app.ui.filing.*
 import `in`.zerotax.app.ui.theme.*
-import `in`.zerotax.core.model.AadhaarVerificationResult
 import `in`.zerotax.core.model.BankAccountDetails
 import `in`.zerotax.core.model.DirectFilingSubmissionResult
 import `in`.zerotax.core.model.FilingSection
@@ -68,8 +67,7 @@ enum class InAppFilingStage(val title: String, val subtitle: String) {
     REVIEW_AND_CONSENT("Pre-Filing Audit", "Schedule verification & refund bank details"),
     IN_APP_AUTH("In-App Authentication", "Direct TLS connection to ITD servers"),
     DIRECT_SUBMISSION("Direct Dispatch", "Transmitting CBDT AY 2026-27 package"),
-    AADHAAR_E_VERIFICATION("Instant e-Verification", "UIDAI Aadhaar OTP validation u/s 140A"),
-    COMPLETED_CONFIRMATION("Return Filed & Verified", "CBDT ITR-V acknowledgment certificate")
+    COMPLETED_CONFIRMATION("Return Filed", "Acknowledgment, then e-verify on the ITD portal")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,12 +163,6 @@ fun PortalAssistantScreen(
         }
     }
 
-    // Aadhaar OTP e-Verification states
-    var aadhaarOtpInput by remember { mutableStateOf("") }
-    var isVerifyingOtp by remember { mutableStateOf(false) }
-    var otpError by remember { mutableStateOf<String?>(null) }
-    var verificationResult by remember { mutableStateOf<AadhaarVerificationResult?>(null) }
-
     // Gemini Copilot Sheet states
     var isCopilotSheetVisible by remember { mutableStateOf(false) }
     var selectedLocale by remember { mutableStateOf(SupportedVernacularLocale.ENGLISH_IN) }
@@ -180,7 +172,7 @@ fun PortalAssistantScreen(
     val quickQuestions = remember {
         listOf(
             "Why do I need to pre-validate my bank account for refund?",
-            "What is an EVC and how does Aadhaar OTP verify my return?",
+            "How do I e-verify my return on the ITD portal?",
             "Why is my tax liability ₹0 under Section 87A?",
             "How does in-app direct filing work without the ITD website?",
             "Is my ITD password stored or transmitted anywhere?",
@@ -282,7 +274,7 @@ fun PortalAssistantScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Step ${currentStage.ordinal + 1} of 5: ${currentStage.title}",
+                            text = "Step ${currentStage.ordinal + 1} of ${InAppFilingStage.values().size}: ${currentStage.title}",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal700)
                         )
                         Text(
@@ -292,7 +284,7 @@ fun PortalAssistantScreen(
                         )
                     }
                     StatutoryBadge(
-                        text = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) "Verified" else "In Progress",
+                        text = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) "Filed" else "In Progress",
                         tone = if (currentStage == InAppFilingStage.COMPLETED_CONFIRMATION) BadgeTone.SUCCESS else BadgeTone.STATUTORY
                     )
                 }
@@ -421,8 +413,8 @@ fun PortalAssistantScreen(
                                     val result = subRes.getOrNull()
                                     submissionResult = result
                                     if (result != null && result.acknowledgmentNumber.isNotBlank()) {
-                                        // Only a real acknowledgement from a filing moves on to e-verification.
-                                        currentStage = InAppFilingStage.AADHAAR_E_VERIFICATION
+                                        // Only a real acknowledgement from a filing moves on; e-verification is on the portal.
+                                        currentStage = InAppFilingStage.COMPLETED_CONFIRMATION
                                     } else {
                                         // Not filed: let the user save the JSON to upload on the portal.
                                         preparedReturnJson = cbdtJson
@@ -436,43 +428,10 @@ fun PortalAssistantScreen(
                         }
                     )
 
-                    InAppFilingStage.AADHAAR_E_VERIFICATION -> AadhaarEVerificationStage(
-                        pan = assesseePan,
-                        acknowledgmentNumber = submissionResult?.acknowledgmentNumber.orEmpty(),
-                        otpCode = aadhaarOtpInput,
-                        onOtpChanged = { if (it.length <= 6 && it.all { char -> char.isDigit() }) aadhaarOtpInput = it },
-                        isVerifying = isVerifyingOtp,
-                        error = otpError,
-                        onVerify = {
-                            scope.launch {
-                                isVerifyingOtp = true
-                                otpError = null
-                                val ack = submissionResult?.acknowledgmentNumber.orEmpty()
-                                val res = itdClient.verifyReturnWithAadhaarOtp(assesseePan, ack, aadhaarOtpInput)
-                                isVerifyingOtp = false
-                                if (res.isSuccess) {
-                                    verificationResult = res.getOrNull()
-                                    currentStage = InAppFilingStage.COMPLETED_CONFIRMATION
-                                } else {
-                                    otpError = res.exceptionOrNull()?.message ?: "Invalid OTP. Please re-enter."
-                                }
-                            }
-                        },
-                        onResendOtp = {
-                            scope.launch {
-                                val ack = submissionResult?.acknowledgmentNumber.orEmpty()
-                                val res = itdClient.requestInAppAadhaarOtp(assesseePan, ack)
-                                // Show why a new code couldn't be sent, e.g. that e-verification is on the portal.
-                                otpError = if (res.isFailure) res.exceptionOrNull()?.message ?: "Couldn't send a new OTP." else null
-                            }
-                        }
-                    )
-
                     InAppFilingStage.COMPLETED_CONFIRMATION -> CompletedConfirmationStage(
                         pan = assesseePan,
-                        acknowledgmentNumber = verificationResult?.itrVAcknowledgmentNumber ?: (submissionResult?.acknowledgmentNumber.orEmpty()),
-                        cpcRef = verificationResult?.cpcVerificationRef.orEmpty(),
-                        timestamp = verificationResult?.timestamp ?: java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+                        acknowledgmentNumber = submissionResult?.acknowledgmentNumber.orEmpty(),
+                        timestamp = submissionResult?.timestamp.orEmpty(),
                         netRefund = if (tdsClaimed > taxLiability) tdsClaimed - taxLiability else 0L,
                         bankAccount = selectedBank,
                         sectionLabel = filedSectionLabel,
@@ -1171,132 +1130,12 @@ private fun MissingReturnDetailsCard(
 }
 
 // ============================================================================
-// STAGE 4: INSTANT IN-APP AADHAAR OTP E-VERIFICATION
-// ============================================================================
-@Composable
-private fun AadhaarEVerificationStage(
-    pan: String,
-    acknowledgmentNumber: String,
-    otpCode: String,
-    onOtpChanged: (String) -> Unit,
-    isVerifying: Boolean,
-    error: String?,
-    onVerify: () -> Unit,
-    onResendOtp: () -> Unit
-) {
-    var showEvc by remember { mutableStateOf(false) }
-    var evcCode by remember { mutableStateOf("") }
-    // Resend waits 30 seconds, as on the portal.
-    var resendSecondsLeft by remember { mutableStateOf(30) }
-    LaunchedEffect(resendSecondsLeft) {
-        if (resendSecondsLeft > 0) {
-            delay(1_000)
-            resendSecondsLeft -= 1
-        }
-    }
-    val isExpired = error?.contains("expire", ignoreCase = true) == true
-
-    if (showEvc) {
-        EvcVerificationView(
-            evcCode = evcCode,
-            onEvcCodeChange = { evcCode = it },
-            onBackToAadhaar = { showEvc = false }
-        )
-        return
-    }
-
-    val resendAction = {
-        onOtpChanged("")
-        onResendOtp()
-        resendSecondsLeft = 30
-    }
-
-    FilingScreenFrame(
-        title = if (isExpired) "Your Aadhaar OTP expired" else "Verify with Aadhaar OTP",
-        subtitle = if (isExpired) "Request a new code to finish filing." else "Use the code for the mobile number linked with your Aadhaar.",
-        primaryLabel = if (isExpired) "Send a new OTP" else "Verify and complete filing",
-        onPrimary = { if (isExpired) resendAction() else onVerify() },
-        primaryEnabled = if (isExpired) true else !isVerifying && otpCode.length == 6,
-        primaryLoading = isVerifying,
-        secondaryLabel = "Use EVC instead",
-        onSecondary = { showEvc = true }
-    ) {
-        FilingProgressStepper(currentStage = 3, allDone = true)
-
-        if (isExpired) {
-            FilingNoteCard(
-                heading = "Verification incomplete",
-                body = "Your return is filed but not yet verified. Verify within 30 days of filing.",
-                tone = FilingNoteTone.ALERT
-            )
-        } else {
-            FilingInfoPanel(
-                title = "Aadhaar OTP",
-                body = "Enter the six-digit code from UIDAI, or e-verify on the ITD portal under e-File, e-Verify ITR." +
-                    if (acknowledgmentNumber.isNotBlank()) " Acknowledgment no. ${maskAcknowledgement(acknowledgmentNumber)}." else ""
-            )
-        }
-
-        ZeroTaxCard {
-            Text(
-                text = "Enter the six-digit code",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(10.dp))
-            OtpCodeBoxes(
-                code = if (isExpired) "" else otpCode,
-                onCodeChange = onOtpChanged,
-                enabled = !isExpired && !isVerifying
-            )
-            Spacer(Modifier.height(10.dp))
-            when {
-                isExpired -> Text(
-                    text = "The old code can no longer be used.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                error != null -> Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSystemInDarkTheme()) CrimsonDangerDark else CrimsonDanger
-                )
-            }
-            if (!isExpired) {
-                Spacer(Modifier.height(4.dp))
-                if (resendSecondsLeft > 0) {
-                    Text(
-                        text = "Resend code in 0:${resendSecondsLeft.toString().padStart(2, '0')}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    TextButton(onClick = resendAction, contentPadding = PaddingValues(0.dp)) {
-                        Text(
-                            text = "Resend code",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSystemInDarkTheme()) SageMintLight else ForestGreenPrimary
-                        )
-                    }
-                }
-            }
-        }
-
-        FilingNoteCard(
-            heading = "Keep your code private",
-            body = "The Income Tax Department will never ask you to share this code."
-        )
-    }
-}
-
-// ============================================================================
-// STAGE 5: FILING ACKNOWLEDGEMENT, THEN TRACKING
+// STAGE 4: FILING ACKNOWLEDGEMENT (E-VERIFY ON THE ITD PORTAL), THEN TRACKING
 // ============================================================================
 @Composable
 private fun CompletedConfirmationStage(
     pan: String,
     acknowledgmentNumber: String,
-    cpcRef: String,
     timestamp: String,
     netRefund: Long,
     bankAccount: BankAccountDetails,
@@ -1310,7 +1149,8 @@ private fun CompletedConfirmationStage(
             tracking = ReturnTrackingInfo(
                 assessmentYear = "2026-27",
                 acknowledgementNumber = acknowledgmentNumber,
-                verificationMethod = EVerificationMethod.AADHAAR_OTP,
+                // E-verification happens on the ITD portal, so the app can't show it as done.
+                verificationMethod = null,
                 isProcessed = false
             ),
             // Live status needs the portal bridge's processing check, which this screen doesn't run yet.
@@ -1322,14 +1162,14 @@ private fun CompletedConfirmationStage(
 
     FilingScreenFrame(
         title = "Filing acknowledgement",
-        subtitle = "Your return is filed and e-verified.",
+        subtitle = "Your return is filed. E-verify it on the ITD portal to finish.",
         primaryLabel = "Track return status",
         onPrimary = { showTracking = true },
         secondaryLabel = "Done and clear session",
         onSecondary = onDone
     ) {
         FilingStatusHeroCard(
-            statusLabel = "E-verified",
+            statusLabel = "Filed",
             showTick = true,
             title = "Return filed successfully",
             subtitle = "AY 2026-27 · $sectionLabel · Income Tax Department"
@@ -1343,10 +1183,8 @@ private fun CompletedConfirmationStage(
             )
             Spacer(Modifier.height(4.dp))
             ZeroTaxKeyValueRow(label = "Acknowledgment no.", value = maskAcknowledgement(acknowledgmentNumber))
-            ZeroTaxKeyValueRow(label = "Verification method", value = EVerificationMethod.AADHAAR_OTP.label)
-            ZeroTaxKeyValueRow(label = "Verified on", value = timestamp)
-            if (cpcRef.isNotBlank()) {
-                ZeroTaxKeyValueRow(label = "CPC reference", value = cpcRef)
+            if (timestamp.isNotBlank()) {
+                ZeroTaxKeyValueRow(label = "Filed on", value = timestamp)
             }
             if (netRefund > 0L) {
                 ZeroTaxKeyValueRow(label = "Refund claimed", value = Rupee(netRefund).toString(), isHighlighted = true)
@@ -1355,17 +1193,17 @@ private fun CompletedConfirmationStage(
                 }
             }
             ZeroTaxKeyValueRow(
-                label = "Processing status",
-                value = "Awaiting processing",
+                label = "E-verification",
+                value = "On the ITD portal",
                 badgeText = "Pending",
                 badgeTone = BadgeTone.WARNING
             )
         }
 
         FilingNoteCard(
-            heading = "What happens next",
-            body = "The department processes your return under section 143(1) and sends an intimation to your registered email." +
-                if (netRefund > 0L) " Any refund is paid to your pre-validated bank account." else ""
+            heading = "E-verify within 30 days",
+            body = "Sign in to eportal.incometax.gov.in and go to e-File, e-Verify ITR. The department starts processing your return after it's verified.",
+            tone = FilingNoteTone.ALERT
         )
     }
 }
