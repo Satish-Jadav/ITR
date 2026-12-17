@@ -461,7 +461,9 @@ fun PortalAssistantScreen(
                         onResendOtp = {
                             scope.launch {
                                 val ack = submissionResult?.acknowledgmentNumber.orEmpty()
-                                itdClient.requestInAppAadhaarOtp(assesseePan, ack)
+                                val res = itdClient.requestInAppAadhaarOtp(assesseePan, ack)
+                                // Show why a new code couldn't be sent, e.g. that e-verification is on the portal.
+                                otpError = if (res.isFailure) res.exceptionOrNull()?.message ?: "Couldn't send a new OTP." else null
                             }
                         }
                     )
@@ -1211,7 +1213,7 @@ private fun AadhaarEVerificationStage(
 
     FilingScreenFrame(
         title = if (isExpired) "Your Aadhaar OTP expired" else "Verify with Aadhaar OTP",
-        subtitle = if (isExpired) "Request a new code to finish filing." else "Use the code sent to your Aadhaar-linked mobile number.",
+        subtitle = if (isExpired) "Request a new code to finish filing." else "Use the code for the mobile number linked with your Aadhaar.",
         primaryLabel = if (isExpired) "Send a new OTP" else "Verify and complete filing",
         onPrimary = { if (isExpired) resendAction() else onVerify() },
         primaryEnabled = if (isExpired) true else !isVerifying && otpCode.length == 6,
@@ -1230,7 +1232,7 @@ private fun AadhaarEVerificationStage(
         } else {
             FilingInfoPanel(
                 title = "Aadhaar OTP",
-                body = "UIDAI sends a six-digit code to the mobile number linked with your Aadhaar." +
+                body = "Enter the six-digit code from UIDAI, or e-verify on the ITD portal under e-File, e-Verify ITR." +
                     if (acknowledgmentNumber.isNotBlank()) " Acknowledgment no. ${maskAcknowledgement(acknowledgmentNumber)}." else ""
             )
         }
