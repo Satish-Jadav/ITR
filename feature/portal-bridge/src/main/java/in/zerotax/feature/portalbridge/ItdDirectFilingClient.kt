@@ -31,7 +31,6 @@ class ItdDirectFilingClient {
     private val secureRandom = SecureRandom()
     private var volatileSessionToken: CharArray? = null
     private var isSessionActive = false
-    private var activeAadhaarTxnId: String? = null
 
     companion object {
         private const val TAG = "ZeroTaxITDFiling"
@@ -60,18 +59,17 @@ class ItdDirectFilingClient {
                 return@withContext Result.failure(IllegalArgumentException(err))
             }
 
-            // Live gateway authentication check
+            // Only the user's own e-Filing portal sign-in (portal bridge) is used.
+            // Aadhaar OTP sign-in needs a paid ERI gateway, which is not used.
             if (!aadhaarOtp.isNullOrBlank()) {
-                val txn = activeAadhaarTxnId.orEmpty()
-                val verifyRes = ZeroTaxCloudApiBridge.verifyPortalOtp(pan, txn, aadhaarOtp)
-                if (verifyRes.isFailure) {
-                    val msg = verifyRes.exceptionOrNull()?.message ?: "OTP verification failed"
-                    return@withContext Result.failure(IllegalStateException(msg))
-                }
-                isSessionActive = true
-            } else {
-                isSessionActive = HardenedEphemeralPortalBridge.isPortalSessionActive()
+                return@withContext Result.failure(
+                    IllegalStateException(
+                        "Aadhaar OTP sign-in isn't available in the app. " +
+                            "Sign in to the e-Filing portal in the app instead."
+                    )
+                )
             }
+            isSessionActive = HardenedEphemeralPortalBridge.isPortalSessionActive()
 
             ZeroTaxLogger.i(TAG, "authenticateInApp: session successfully established for PAN $maskedPan")
             Result.success(true)
@@ -167,27 +165,19 @@ class ItdDirectFilingClient {
     }
 
     /**
-     * Requests an Aadhaar OTP dispatch directly to the taxpayer's Aadhaar-linked mobile.
+     * Aadhaar OTP for e-verification would need a paid ERI gateway, which is not used.
+     * The user e-verifies on the portal themselves; no network call is made here.
      */
+    @Suppress("UNUSED_PARAMETER")
     suspend fun requestInAppAadhaarOtp(
         pan: String,
         acknowledgmentNumber: String
-    ): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            val cloudRes = ZeroTaxCloudApiBridge.requestPortalOtp(pan, "E_VERIFY_140A")
-            if (cloudRes.isSuccess) {
-                val json = cloudRes.getOrNull()
-                activeAadhaarTxnId = json?.optString("txnId")
-                val masked = json?.optString("maskedMobile") ?: ("••••••" + pan.takeLast(4))
-                Result.success("OTP dispatched successfully to Aadhaar-registered mobile ($masked)")
-            } else {
-                val err = cloudRes.exceptionOrNull()?.message ?: "Failed to request Aadhaar OTP"
-                Result.failure(IllegalStateException(err))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    ): Result<String> = Result.failure(
+        IllegalStateException(
+            "e-Verify your return on eportal.incometax.gov.in (e-File > e-Verify ITR). " +
+                "The app can't send the Aadhaar OTP."
+        )
+    )
 
     /**
      * e-Verifies a filed return through the API, if the API can really do it.

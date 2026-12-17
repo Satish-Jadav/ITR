@@ -555,95 +555,6 @@ object ZeroTaxCloudApiBridge {
     }
 
     /**
-     * Verifies PAN live against CBDT / NSDL records via Quicko B2B gateway (/api/v1/portal/pan/:pan/verify)
-     */
-    suspend fun verifyPanLive(pan: String): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val cleanPan = pan.trim().uppercase()
-        runCatching {
-            val request = Request.Builder()
-                .url(ZeroTaxHardenedApiClient.apiBaseUrl + "/api/v1/portal/pan/" + cleanPan + "/verify")
-                .get()
-                .build()
-
-            okHttpClient.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (response.isSuccessful) {
-                    JSONObject(bodyStr)
-                } else {
-                    val err = "Live PAN verification failed (HTTP " + response.code + "): " + bodyStr
-                    ZeroTaxLogger.w(TAG, err)
-                    throw IllegalStateException(err)
-                }
-            }
-        }.onFailure { error ->
-            ZeroTaxLogger.e(TAG, "verifyPanLive failed: " + error.message, error)
-        }
-    }
-
-    /**
-     * Dispatches real Aadhaar / ITD OTP via backend gateway (/api/v1/portal/otp/request)
-     */
-    suspend fun requestPortalOtp(pan: String, purpose: String = "LOGIN_PORTAL"): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val cleanPan = pan.trim().uppercase()
-        ZeroTaxLogger.d(TAG, "requestPortalOtp: requesting OTP for PAN " + cleanPan.take(2) + "***" + cleanPan.takeLast(2))
-        runCatching {
-            val payload = JSONObject().apply {
-                put("pan", cleanPan)
-                put("purpose", purpose)
-            }
-            val request = Request.Builder()
-                .url(ZeroTaxHardenedApiClient.apiBaseUrl + "/api/v1/portal/otp/request")
-                .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            okHttpClient.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (response.isSuccessful) {
-                    JSONObject(bodyStr)
-                } else {
-                    val err = "Portal OTP dispatch failed (HTTP " + response.code + "): " + bodyStr
-                    ZeroTaxLogger.w(TAG, err)
-                    throw IllegalStateException(err)
-                }
-            }
-        }.onFailure { error ->
-            ZeroTaxLogger.e(TAG, "requestPortalOtp failed: " + error.message, error)
-        }
-    }
-
-    /**
-     * Verifies the 6-digit Aadhaar / ITD OTP via backend gateway (/api/v1/portal/otp/verify)
-     */
-    suspend fun verifyPortalOtp(pan: String, txnId: String, otp: String): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val cleanPan = pan.trim().uppercase()
-        ZeroTaxLogger.d(TAG, "verifyPortalOtp: verifying OTP for Txn " + txnId)
-        runCatching {
-            val payload = JSONObject().apply {
-                put("pan", cleanPan)
-                put("txnId", txnId)
-                put("otp", otp.trim())
-            }
-            val request = Request.Builder()
-                .url(ZeroTaxHardenedApiClient.apiBaseUrl + "/api/v1/portal/otp/verify")
-                .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            okHttpClient.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (response.isSuccessful) {
-                    JSONObject(bodyStr)
-                } else {
-                    val err = "Portal OTP verification failed (HTTP " + response.code + "): " + bodyStr
-                    ZeroTaxLogger.w(TAG, err)
-                    throw IllegalStateException(err)
-                }
-            }
-        }.onFailure { error ->
-            ZeroTaxLogger.e(TAG, "verifyPortalOtp failed: " + error.message, error)
-        }
-    }
-
-    /**
      * Syncs live AIS/TIS and 26AS records from verified ITD session (/api/v1/portal/sync)
      */
     suspend fun syncPortalRecords(
@@ -680,35 +591,6 @@ object ZeroTaxCloudApiBridge {
             ZeroTaxLogger.e(TAG, "syncPortalRecords failed: " + error.message, error)
         }
     }
-    /**
-     * Revokes an active Account Aggregator consent on the backend and AA gateway (/api/v1/aa/consent/revoke)
-     */
-    suspend fun revokeAaConsent(consentIdOrHandle: String): Result<JSONObject> = withContext(Dispatchers.IO) {
-        ZeroTaxLogger.d(TAG, "revokeAaConsent: revoking consent $consentIdOrHandle")
-        runCatching {
-            val payload = JSONObject().apply {
-                put("consentId", consentIdOrHandle)
-            }
-            val request = Request.Builder()
-                .url(ZeroTaxHardenedApiClient.apiBaseUrl + "/api/v1/aa/consent/revoke")
-                .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            okHttpClient.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (response.isSuccessful) {
-                    JSONObject(bodyStr)
-                } else {
-                    val err = "AA consent revocation failed (HTTP " + response.code + "): " + bodyStr
-                    ZeroTaxLogger.w(TAG, err)
-                    throw IllegalStateException(err)
-                }
-            }
-        }.onFailure { error ->
-            ZeroTaxLogger.e(TAG, "revokeAaConsent failed: " + error.message, error)
-        }
-    }
-
     /**
      * Records verified SLA telemetry for sub-3-minute (< 90-second) filing proof (/api/v1/compliance/filing-speed-telemetry)
      */

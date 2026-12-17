@@ -515,11 +515,11 @@ private fun TrustAndAuthStepView(
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = EnterpriseTeal500)
                     Column {
                         Text(
-                            text = "Verifying PAN with Income Tax Department...",
+                            text = "Checking PAN format...",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal700)
                         )
                         Text(
-                            text = "Querying live CBDT/NSDL taxpayer registry",
+                            text = "Pattern and holder type, checked on this phone",
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -540,15 +540,15 @@ private fun TrustAndAuthStepView(
                     Icon(Icons.Default.Verified, null, tint = EmeraldSuccess, modifier = Modifier.size(24.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "ITR Verified: ${taxpayerFullName.ifBlank { "Active Taxpayer" }}",
+                            text = if (taxpayerFullName.isNotBlank()) "PAN format OK: $taxpayerFullName" else "PAN format OK",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = if (isDark) EmeraldSuccess else EmeraldDark)
                         )
                         Text(
-                            text = "Status: VALID • Active on CBDT / Income Tax portal records",
+                            text = "Your name and details come from the e-Filing portal when you sign in there",
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
-                    StatutoryBadge(text = "ITD VERIFIED", tone = BadgeTone.SUCCESS)
+                    StatutoryBadge(text = "FORMAT OK", tone = BadgeTone.SUCCESS)
                 }
             }
         } else if (!panVerificationError.isNullOrBlank()) {

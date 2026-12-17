@@ -181,7 +181,6 @@ dependencies {
     implementation(project(":feature:pdf-unlocker"))
     implementation(project(":feature:ai-extractor"))
     implementation(project(":feature:portal-bridge"))
-    implementation(project(":feature:aa-aggregator"))
 
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")
