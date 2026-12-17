@@ -828,7 +828,7 @@ private fun Stage1IdentityConsent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EnterpriseTeal600)
-                    Text("Verifying PAN with Income Tax Department records...", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = EnterpriseTeal700, fontWeight = FontWeight.SemiBold))
+                    Text("Checking PAN format...", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = EnterpriseTeal700, fontWeight = FontWeight.SemiBold))
                 }
             }
         } else if (isPanVerifiedWithItr) {
@@ -847,10 +847,10 @@ private fun Stage1IdentityConsent(
                     Icon(Icons.Default.CheckCircle, null, tint = EmeraldSuccess, modifier = Modifier.size(18.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "✓ Verified with ITD: ${taxpayerFullName.ifBlank { "Active Taxpayer" }}",
+                            text = if (taxpayerFullName.isNotBlank()) "✓ PAN format OK: $taxpayerFullName" else "✓ PAN format OK",
                             style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = EmeraldSuccess, fontWeight = FontWeight.Bold)
                         )
-                        Text("CBDT Status: VALID • Linked to ZeroTax Vault", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
+                        Text("Details come from your e-Filing portal sign-in", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                     }
                 }
             }
@@ -900,8 +900,8 @@ private fun Stage1IdentityConsent(
         ZeroTaxPrimaryButton(
             text = when {
                 !isPanValid -> "Enter Valid 10-Digit PAN"
-                isPanVerifying -> "Verifying PAN with Income Tax Dept..."
-                !isPanVerifiedWithItr -> "Verify PAN with ITR to Proceed"
+                isPanVerifying -> "Checking PAN format..."
+                !isPanVerifiedWithItr -> "Check PAN to Proceed"
                 else -> "Continue to Step 2: Income (" + filingTier.title + ")"
             },
             trailingIcon = if (isPanValid && !isPanVerifying) {

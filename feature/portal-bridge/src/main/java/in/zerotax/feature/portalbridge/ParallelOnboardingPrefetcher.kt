@@ -24,7 +24,8 @@ data class PrefetchedOnboardingBundle(
     val aisTisRecords: List<AisTransactionRecord>,
     val priorYearItrSummary: JSONObject?,
     val discoveredLocalPdfs: List<File>,
-    val aaAccountStreamsReady: Boolean,
+    /** True when the e-Filing portal answered as healthy. Not an Account Aggregator check. */
+    val portalReachable: Boolean,
     val elapsedMs: Long
 )
 
@@ -113,8 +114,8 @@ class ParallelOnboardingPrefetcher(
                 }
             }
 
-            // Task 5: Check Account Aggregator active status
-            val aaStatusDeferred = async {
+            // Task 5: Check that the e-Filing portal is reachable (no Account Aggregator; it is paid)
+            val portalHealthDeferred = async {
                 try {
                     val portalHealth = ZeroTaxCloudApiBridge.checkPortalHealth().getOrNull()
                     portalHealth?.optString("eportalStatus") == "HEALTHY"
@@ -128,7 +129,7 @@ class ParallelOnboardingPrefetcher(
             val portalSyncResult = portalSyncDeferred.await()
             val priorYearResult = priorYearDeferred.await()
             val localPdfs = localPdfDeferred.await()
-            val aaReady = aaStatusDeferred.await()
+            val portalReachable = portalHealthDeferred.await()
 
             // Parse returned transactions into typed AisTransactionRecord objects
             val parsed26As = mutableListOf<AisTransactionRecord>()
@@ -187,7 +188,7 @@ class ParallelOnboardingPrefetcher(
                 aisTisRecords = HardenedEphemeralPortalBridge.deduplicateTransactions(parsedAis),
                 priorYearItrSummary = priorYearResult,
                 discoveredLocalPdfs = localPdfs,
-                aaAccountStreamsReady = aaReady,
+                portalReachable = portalReachable,
                 elapsedMs = elapsed
             )
         }

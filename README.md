@@ -22,7 +22,7 @@
 - **WP-06 (13-Table Encrypted Vault & Hardware Security):** 13 Room tables with 25-yr CII seed (`2001-02` to `2025-26` = 376), Jan 31 2018 ISIN FMV benchmarks, 10-yr SBI TTBR rates, RAM passphrase zeroing, 16-digit UIDAI VID scrubbing, hardware ECDSA audit signing, and pre-shred AA revocation hook.
 - **WP-07 (PDF Unlocker & Parsers):** Bank customer-ID / account password permutations, Form 16 Part B Chapter VI-A extraction, CAMS/KFintech/Zerodha CAS parser, E*TRADE/Schwab/1042-S parser, and offline CA computation PDF exporter.
 - **WP-08 (On-Device AI Extractor):** Form 16 Part B parser, Rent / 80D / 80G Form 10BE receipt extractor, 25-row batch bank narration classifier, and 6 Indic vernacular locales (`en-IN`, `hi-IN`, `gu-IN`, `mr-IN`, `ta-IN`, `te-IN`).
-- **WP-09 (RBI Account Aggregator):** In-memory ReBIT Sahamati `DEPOSIT` and `MUTUAL_FUNDS`/`EQUITIES` parser with volatile RAM zeroing and 1-tap FIP consent revocation manager.
+- **WP-09 (Live data from the Income Tax portal only):** The RBI Account Aggregator module was removed because the FIU gateway is paid. Bank interest comes from the AIS captured through the in-app e-Filing portal sign-in, or from a bank statement file the user imports. The PAN check is a local format check; the name and details come from the portal sign-in.
 - **WP-10 (Portal Bridge & UPI Challan 280):** Deep-link builder (`upi://pay` Major 0021 / Minor 300) with BSR/CIN validation, ITR JSON export for upload on the e-Filing portal, AIS feedback helper, and post-filing CPC status poller.
 - **WP-11 (Jetpack Compose UI & Security):** `IndianCurrencyFormatter`, 5-minute scoped `FLAG_SECURE` override helper, DPDP Section 6 multilingual consent card, cropped PDF disambiguation card, Section 205 employer TDS shield card, and presumptive slider.
 - **WP-12 (CI/CD Pipeline):** Multi-branch GitHub Actions CI workflow triggering on `master`, `main`, and `release/*`.
@@ -103,7 +103,7 @@ The application enforces a strict directed acyclic graph (DAG) across modules wi
          ┌──────────────────┬─────────────────┼──────────────────┬──────────────────┐
          ▼                  ▼                 ▼                  ▼                  ▼
   :feature:          :feature:         :feature:          :feature:          :core:security
-  portal-bridge      pdf-unlocker      ai-extractor       aa-aggregator      Keystore StrongBox +
+  portal-bridge      pdf-unlocker      ai-extractor       (AA removed)       Keystore StrongBox +
   Ephemeral          PdfBox 15-Perm    Android AICore     ReBIT Curve25519   DPDP Shredder +
   WebView +          + TRACES Regex    (Gemini Nano) +    + HKDF-SHA256      Aadhaar Verhoeff
   Challan 280        + Broker P&L      Chatbot + Copilot  RAM Decryptor      Scrubber

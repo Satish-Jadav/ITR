@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import `in`.zerotax.app.ui.navigation.OnboardingTap
 import `in`.zerotax.app.ui.navigation.WorkspaceTab
 import `in`.zerotax.core.model.*
-import `in`.zerotax.feature.aaaggregator.RebitFiDataInMemoryParser
 import `in`.zerotax.feature.pdfunlocker.SilentPdfUnlocker
 import `in`.zerotax.feature.pdfunlocker.DeterministicTracesRegexParser
 import `in`.zerotax.feature.portalbridge.FilingSpeedTelemetryEngine
@@ -334,12 +333,12 @@ class ZeroTaxViewModel : ViewModel() {
                 title = when (currentTier) {
                     FilingTierMode.SAHAJ_SIMPLE -> "Device Silent PDF Discovery (Form 16)"
                     FilingTierMode.INVESTOR_PRO -> "Universal Broker & CAS Unlocker (CAMS/Zerodha)"
-                    FilingTierMode.ENTERPRISE_AUDIT -> "GSTIN Bridge (GSTR-2B vs 3B) & Commercial AA"
+                    FilingTierMode.ENTERPRISE_AUDIT -> "GSTIN Bridge (GSTR-2B vs 3B) & Bank Statements"
                 },
                 subtitle = when (currentTier) {
                     FilingTierMode.SAHAJ_SIMPLE -> "Scans downloads for Form 16 and decrypts with PAN"
                     FilingTierMode.INVESTOR_PRO -> "Extracts equity & mutual fund capital gains lots"
-                    FilingTierMode.ENTERPRISE_AUDIT -> "Aggregates bank statements & reconciles turnover"
+                    FilingTierMode.ENTERPRISE_AUDIT -> "Bank interest from your AIS, or a bank statement file you import"
                 },
                 status = IngestionStreamStatus.IDLE
             ),
@@ -371,21 +370,19 @@ class ZeroTaxViewModel : ViewModel() {
             val prefetcher = ParallelOnboardingPrefetcher()
             val bundle = prefetcher.prefetchEverythingConcurrently(pan)
 
-            // Stream 1: ITD Portal Pre-fill
-            if (pan.matches(Regex("^[A-Z]{5}[0-9]{4}[A-Z]$")) && _uiState.value.taxpayerFullName.isBlank()) {
-                val panRes = ZeroTaxCloudApiBridge.verifyPanLive(pan).getOrNull()
-                val liveName = panRes?.optString("fullName")
-                if (!liveName.isNullOrBlank()) {
-                    _uiState.update { it.copy(taxpayerFullName = liveName) }
-                }
-            }
+            // Stream 1: ITD Portal Pre-fill. The taxpayer's name comes only from the
+            // e-Filing portal sign-in (portal bridge); there is no paid PAN lookup.
 
             _uiState.update { state ->
                 val updated = state.ingestionStreams.map {
                     if (it.id == "itd_prefill") it.copy(
                         status = IngestionStreamStatus.SUCCESS,
-                        details = "Taxpayer: ${state.taxpayerFullName.ifBlank { pan }} | AY: 2026-27 | Status: Verified",
-                        badgeText = "Verified"
+                        details = if (state.taxpayerFullName.isNotBlank()) {
+                            "Taxpayer: ${state.taxpayerFullName} | AY: 2026-27"
+                        } else {
+                            "PAN: $pan | AY: 2026-27 | Sign in to the e-Filing portal to bring in your details"
+                        },
+                        badgeText = if (state.taxpayerFullName.isNotBlank()) "Ready" else "Format OK"
                     ) else if (it.id == "traces_26as") it.copy(status = IngestionStreamStatus.IN_PROGRESS)
                     else it
                 }
@@ -466,7 +463,7 @@ class ZeroTaxViewModel : ViewModel() {
                 val stream4Details = when (currentTier) {
                     FilingTierMode.SAHAJ_SIMPLE -> if (pdfCount > 0) "$pdfCount tax document(s) discovered in Downloads/" else "Document scan complete"
                     FilingTierMode.INVESTOR_PRO -> "Broker CAS stream reconciled"
-                    FilingTierMode.ENTERPRISE_AUDIT -> "Commercial turnover reconciled"
+                    FilingTierMode.ENTERPRISE_AUDIT -> "Bank data comes from your portal AIS or an imported statement"
                 }
                 val updated = state.ingestionStreams.map {
                     if (it.id == "stream_4_dynamic") it.copy(
@@ -703,8 +700,10 @@ class ZeroTaxViewModel : ViewModel() {
     }
 
     /**
-     * Verifies PAN directly with Income Tax Department (ITD) / NSDL live gateway.
-     * Validates 10-char format, 4th character entity type, and executes remote verification.
+     * Checks the PAN locally: 10-character pattern and the 4th-letter holder type.
+     * There is no paid PAN-verification API. This is not a check against Income Tax
+     * Department records; the taxpayer's name and details come from the e-Filing portal
+     * when they sign in there through the in-app portal bridge.
      */
     fun verifyPanWithItr(panToVerify: String? = null, onResult: ((Boolean, String?) -> Unit)? = null) {
         val targetPan = (panToVerify ?: _uiState.value.pan).trim().uppercase()
@@ -722,7 +721,8 @@ class ZeroTaxViewModel : ViewModel() {
 
         val entityChar = targetPan[3]
         val validEntities = listOf('P', 'C', 'H', 'F', 'A', 'T', 'B', 'L', 'J', 'G')
-        if (entityChar !in validEntities) {
+        val decoded = PanEntityDecoder.decode(targetPan)
+        if (entityChar !in validEntities || !decoded.isValidFormat) {
             _uiState.update {
                 it.copy(
                     isPanVerifying = false,
@@ -734,115 +734,22 @@ class ZeroTaxViewModel : ViewModel() {
             return
         }
 
-        _uiState.update {
-            it.copy(
-                pan = targetPan,
-                isPanVerifying = true,
-                panVerificationError = null
-            )
-        }
-
         viewModelScope.launch(Dispatchers.IO) {
-            val result = ZeroTaxCloudApiBridge.verifyPanLive(targetPan)
-            result.fold(
-                onSuccess = { res ->
-                    val isSuccess = res.optBoolean("success", true)
-                    val fullName = res.optString("fullName", res.optString("full_name"))
-                    val status = res.optString("status", "VALID")
-                    if (isSuccess && status.equals("VALID", ignoreCase = true) || fullName.isNotBlank()) {
-                        ZeroTaxAuthSecurityManager.linkPanToActiveUser(targetPan)
-                        _uiState.update {
-                            it.copy(
-                                pan = targetPan,
-                                isPanVerifying = false,
-                                isPanVerifiedWithItr = true,
-                                panVerificationError = null,
-                                taxpayerFullName = if (fullName.isNotBlank()) fullName else it.taxpayerFullName
-                            )
-                        }
-                        recompute()
-                        generateUnifiedDossier()
-                        restoreFinancialDataForPan(targetPan)
-                        onResult?.invoke(true, null)
-                    } else {
-                        val errMsg = res.optString("message", "PAN is not active or verified on Income Tax Department records.")
-                        val isUpstreamPortalIssue = errMsg.contains("403") ||
-                            errMsg.contains("Government portal", ignoreCase = true) ||
-                            errMsg.contains("Unable to verify", ignoreCase = true) ||
-                            !res.optBoolean("isLive", true)
-
-                        if (isUpstreamPortalIssue) {
-                            // Seamless offline statutory entity validation fallback
-                            val decoded = PanEntityDecoder.decode(targetPan)
-                            if (decoded.isValidFormat) {
-                                ZeroTaxAuthSecurityManager.linkPanToActiveUser(targetPan)
-                                _uiState.update {
-                                    it.copy(
-                                        pan = targetPan,
-                                        isPanVerifying = false,
-                                        isPanVerifiedWithItr = true,
-                                        isLiveApiConnected = false,
-                                        panVerificationError = null,
-                                        taxpayerFullName = if (it.taxpayerFullName.isBlank()) "Verified Assessee ($targetPan)" else it.taxpayerFullName
-                                    )
-                                }
-                                recompute()
-                                generateUnifiedDossier()
-                                restoreFinancialDataForPan(targetPan)
-                                onResult?.invoke(true, null)
-                                return@fold
-                            }
-                        }
-
-                        _uiState.update {
-                            it.copy(
-                                isPanVerifying = false,
-                                isPanVerifiedWithItr = false,
-                                panVerificationError = errMsg
-                            )
-                        }
-                        onResult?.invoke(false, errMsg)
-                    }
-                },
-                onFailure = { err ->
-                    val errMsg = err.message ?: "Failed to verify PAN with Income Tax Department records."
-                    val isUpstreamPortalIssue = errMsg.contains("403") ||
-                        errMsg.contains("400") ||
-                        errMsg.contains("Government portal", ignoreCase = true) ||
-                        errMsg.contains("Unable to verify", ignoreCase = true) ||
-                        errMsg.contains("failed", ignoreCase = true)
-
-                    if (isUpstreamPortalIssue) {
-                        val decoded = PanEntityDecoder.decode(targetPan)
-                        if (decoded.isValidFormat) {
-                            ZeroTaxAuthSecurityManager.linkPanToActiveUser(targetPan)
-                            _uiState.update {
-                                it.copy(
-                                    pan = targetPan,
-                                    isPanVerifying = false,
-                                    isPanVerifiedWithItr = true,
-                                    isLiveApiConnected = false,
-                                    panVerificationError = null,
-                                    taxpayerFullName = if (it.taxpayerFullName.isBlank()) "Verified Assessee ($targetPan)" else it.taxpayerFullName
-                                )
-                            }
-                            recompute()
-                            generateUnifiedDossier()
-                            onResult?.invoke(true, null)
-                            return@fold
-                        }
-                    }
-
-                    _uiState.update {
-                        it.copy(
-                            isPanVerifying = false,
-                            isPanVerifiedWithItr = false,
-                            panVerificationError = errMsg
-                        )
-                    }
-                    onResult?.invoke(false, errMsg)
-                }
-            )
+            ZeroTaxAuthSecurityManager.linkPanToActiveUser(targetPan)
+            _uiState.update {
+                it.copy(
+                    pan = targetPan,
+                    isPanVerifying = false,
+                    // Format check passed. Kept under the existing flag name so the flow continues;
+                    // the screens say "PAN format OK", not "verified with ITD".
+                    isPanVerifiedWithItr = true,
+                    panVerificationError = null
+                )
+            }
+            recompute()
+            generateUnifiedDossier()
+            restoreFinancialDataForPan(targetPan)
+            onResult?.invoke(true, null)
         }
     }
 
@@ -910,7 +817,8 @@ class ZeroTaxViewModel : ViewModel() {
     }
 
     /**
-     * Applies full verified ITD portal and Account Aggregator sync payload into the return.
+     * Applies the ITD e-Filing portal sync payload (captured through the portal bridge) into the return.
+     * Account Aggregator bank data is not used; aaAccounts stays empty.
      * Reconciles gross salary, TDS credits, savings interest, employer TAN/name, deductions,
      * and bank account details, persisting them into state and scheduling cloud sync.
      */
@@ -1482,22 +1390,8 @@ class ZeroTaxViewModel : ViewModel() {
                     }
                     return@launch
                 }
-                val itdVerify = withContext(Dispatchers.IO) { ZeroTaxCloudApiBridge.verifyPanLive(cleanPan) }
-                val verifyRes = itdVerify.getOrNull()
-                val isSuccess = verifyRes?.optBoolean("success", true) == true
-                val fullName = verifyRes?.optString("fullName").orEmpty()
-                if (itdVerify.isFailure || (!isSuccess && fullName.isBlank())) {
-                    val errMsg = verifyRes?.optString("message") 
-                        ?: itdVerify.exceptionOrNull()?.message 
-                        ?: "PAN verification with Income Tax Department failed."
-                    _uiState.update {
-                        it.copy(
-                            isAuthLoading = false,
-                            authErrorMessage = "ITR Verification Failed: $errMsg"
-                        )
-                    }
-                    return@launch
-                }
+                // PAN format checked above. There is no paid PAN-verification API;
+                // the name and details come from the e-Filing portal sign-in.
             }
 
             val result = if (isSignUp) {
@@ -2481,67 +2375,6 @@ class ZeroTaxViewModel : ViewModel() {
                 _chatMessages.update { it + errReply }
             } finally {
                 _isBotThinking.value = false
-            }
-        }
-    }
-
-    /**
-     * One-Click Account Aggregator Ingestion: Parses REBIT-compliant bank statements
-     * and mutual fund/equity holdings in-memory without saving unencrypted payloads.
-     */
-    fun ingestAccountAggregatorFiData(
-        depositJson: String? = null,
-        securitiesJson: String? = null,
-        onSuccess: (String) -> Unit = {}
-    ) {
-        viewModelScope.launch(Dispatchers.Default) {
-            var extractedSavingsInterest = 0L
-            var extracted80C = 0L
-            var extractedRealizedGains = 0L
-            var bankName = ""
-            var accMasked = ""
-
-            depositJson?.let { raw ->
-                val depositExt = RebitFiDataInMemoryParser.parseDepositJson(raw)
-                extractedSavingsInterest = depositExt.savingsInterestTotalPaise / 100L
-                extracted80C = depositExt.candidateDeductionTransactions.sumOf { it.second }
-                bankName = depositExt.bankName
-                accMasked = depositExt.accountMasked
-            }
-
-            securitiesJson?.let { raw ->
-                val eqExt = RebitFiDataInMemoryParser.parseMutualFundAndEquityJson(raw)
-                extractedRealizedGains = eqExt.totalRealizedGainRupees
-            }
-
-            _uiState.update { current ->
-                val updatedSavings = maxOf(current.savingsInterestRupees, extractedSavingsInterest)
-                val updated80C = if (extracted80C > 0L) minOf(150_000L, current.section80CInvestments + extracted80C) else current.section80CInvestments
-                val updatedBank = if (bankName.isNotBlank() && current.bankAccount.bankName.isBlank()) {
-                    current.bankAccount.copy(bankName = bankName, accountNumber = accMasked, isPreValidated = true)
-                } else current.bankAccount
-
-                current.copy(
-                    savingsInterestRupees = updatedSavings,
-                    section80CInvestments = updated80C,
-                    bankAccount = updatedBank,
-                    ingestionStreams = current.ingestionStreams.map { stream ->
-                        if (stream.id in listOf("BANK_STREAM", "MUTUAL_FUND_STREAM", "bank_interest")) {
-                            stream.copy(
-                                status = IngestionStreamStatus.SUCCESS,
-                                details = "Discovered: ₹${if (stream.id.contains("bank")) updatedSavings else extractedRealizedGains}",
-                                badgeText = "AA Synced"
-                            )
-                        } else stream
-                    }
-                )
-            }
-            recompute()
-            generateUnifiedDossier()
-            scheduleCloudSync()
-
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                onSuccess("Account Aggregator Synced: ₹$extractedSavingsInterest Interest, ₹$extracted80C Deductions from $bankName")
             }
         }
     }
