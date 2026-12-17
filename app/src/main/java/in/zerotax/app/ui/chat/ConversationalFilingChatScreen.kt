@@ -199,9 +199,9 @@ fun ConversationalFilingChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(20.dp),
+                shape = ZeroTaxCardShape,
                 color = if (isDark) Slate850 else Slate100,
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isDark) Slate700 else Slate300)
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Slate700 else Slate300)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -221,7 +221,7 @@ fun ConversationalFilingChatScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Gross: ${Rupee(gross)} • Optimal: $recRegime",
-                            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) Slate200 else Slate800),
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (isDark) Slate200 else Slate800),
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
@@ -230,7 +230,7 @@ fun ConversationalFilingChatScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Save ₹${Rupee.formatInr(saved)}",
-                            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess),
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isDark) EnterpriseTeal300 else EmeraldSuccess),
                             maxLines = 1,
                             softWrap = false
                         )
@@ -265,7 +265,7 @@ fun ConversationalFilingChatScreen(
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = "Zero-telemetry • End-to-end encrypted on-device • AY 2026-27",
-                        style = TextStyle(fontSize = 10.5.sp, color = Slate400, fontWeight = FontWeight.Medium)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.5.sp, color = Slate400, fontWeight = FontWeight.Medium)
                     )
                 }
             }
@@ -300,7 +300,7 @@ fun ConversationalFilingChatScreen(
         Surface(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp,
-            border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth().imePadding()
         ) {
             Column(
@@ -329,7 +329,7 @@ fun ConversationalFilingChatScreen(
                             Text(
                                 text = prompt,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = TextStyle(fontSize = 12.sp, color = if (isDark) PureWhite else ForestGreenPrimary, fontWeight = FontWeight.SemiBold)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = if (isDark) PureWhite else ForestGreenPrimary, fontWeight = FontWeight.SemiBold)
                             )
                         }
                     }
@@ -366,7 +366,7 @@ fun ConversationalFilingChatScreen(
                             placeholder = {
                                 Text(
                                     "Ask your copilot anything about deductions...",
-                                    style = TextStyle(fontSize = 12.5.sp, color = Slate400)
+                                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.5.sp, color = Slate400)
                                 )
                             },
                             colors = TextFieldDefaults.colors(
@@ -562,7 +562,7 @@ private fun PulsingTypingIndicator() {
         Spacer(Modifier.width(8.dp))
         Text(
             text = "AI Copilot running deterministic tax calculations...",
-            style = TextStyle(fontSize = 11.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
         )
     }
 }
@@ -646,7 +646,7 @@ fun ChatBubbleItem(
                     when (val card = message.actionCard) {
                         is CopilotActionCardData.WhatIfResult -> {
                             Card(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.6f))),
                                 modifier = Modifier
@@ -657,22 +657,22 @@ fun ChatBubbleItem(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Lightbulb, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Statutory What-If Result", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                        Text("Statutory What-If Result", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         text = if (card.result.netTaxSavedRupees > 0L) "You SAVE ₹" + Rupee.formatInr(card.result.netTaxSavedRupees) + " in tax!" else "Tax Delta: ₹" + Rupee.formatInr(card.result.afterOldRegimeTax - card.result.beforeOldRegimeTax),
-                                        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Old: ₹" + Rupee.formatInr(card.result.afterOldRegimeTax), style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp))
-                                        Text("New: ₹" + Rupee.formatInr(card.result.afterNewRegimeTax), style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp))
+                                        Text("Old: ₹" + Rupee.formatInr(card.result.afterOldRegimeTax), style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp))
+                                        Text("New: ₹" + Rupee.formatInr(card.result.afterNewRegimeTax), style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp))
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     Button(
                                         onClick = { onApplyWhatIf?.invoke(card.result) },
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = ZeroTaxButtonShape,
                                         colors = ButtonDefaults.buttonColors(
                                 containerColor = ButtonSuccessBg,
                                 contentColor = ButtonSuccessText
@@ -682,7 +682,7 @@ fun ChatBubbleItem(
                                             .height(32.dp),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                     ) {
-                                        Text("1-Tap Apply to My Return", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PureWhite))
+                                        Text("1-Tap Apply to My Return", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PureWhite))
                                     }
                                 }
                             }
@@ -690,7 +690,7 @@ fun ChatBubbleItem(
 
                         is CopilotActionCardData.RegimeComparison -> {
                             Card(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.6f))),
                                 modifier = Modifier
@@ -701,25 +701,25 @@ fun ChatBubbleItem(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Star, contentDescription = null, tint = EnterpriseTeal600, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Regime Recommendation", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
+                                        Text("Regime Recommendation", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Old: ₹" + Rupee.formatInr(card.oldRegimeTax), style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp))
-                                        Text("New: ₹" + Rupee.formatInr(card.newRegimeTax), style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp))
+                                        Text("Old: ₹" + Rupee.formatInr(card.oldRegimeTax), style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp))
+                                        Text("New: ₹" + Rupee.formatInr(card.newRegimeTax), style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp))
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     val targetRegimeName = if (card.recommendedRegime == TaxRegime.NEW_REGIME_115BAC) "New" else "Old"
                                     Button(
                                         onClick = { onSwitchRegime?.invoke(card.recommendedRegime) },
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = ZeroTaxButtonShape,
                                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(32.dp),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                     ) {
-                                        Text("Switch to " + targetRegimeName + " Regime", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PureWhite))
+                                        Text("Switch to " + targetRegimeName + " Regime", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PureWhite))
                                     }
                                 }
                             }
@@ -727,7 +727,7 @@ fun ChatBubbleItem(
 
                         is CopilotActionCardData.CtcOptimization -> {
                             Card(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.6f))),
                                 modifier = Modifier
@@ -735,17 +735,17 @@ fun ChatBubbleItem(
                                     .padding(top = 8.dp)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
-                                    Text("💼 CTC Salary Restructuring", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
+                                    Text("💼 CTC Salary Restructuring", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
                                     Spacer(Modifier.height(2.dp))
-                                    Text("Tax Saved: ₹" + Rupee.formatInr(card.annualTaxSavings) + "/yr", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
-                                    Text("14% Employer NPS: ₹" + Rupee.formatInr(card.employerNps80CCD2), style = TextStyle(fontSize = 10.sp))
+                                    Text("Tax Saved: ₹" + Rupee.formatInr(card.annualTaxSavings) + "/yr", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                    Text("14% Employer NPS: ₹" + Rupee.formatInr(card.employerNps80CCD2), style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp))
                                 }
                             }
                         }
 
                         is CopilotActionCardData.NoticeDefense -> {
                             Card(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(containerColor = if (isSystemInDarkTheme()) AmberWarningBgDark else AmberWarningBg),
                                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(AmberWarning)),
                                 modifier = Modifier
@@ -753,18 +753,18 @@ fun ChatBubbleItem(
                                     .padding(top = 8.dp)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
-                                    Text("🛡️ Notice Analysis (" + card.sectionRef + ")", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarningDark))
+                                    Text("🛡️ Notice Analysis (" + card.sectionRef + ")", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarningDark))
                                     if (card.varianceAmount > 0L) {
-                                        Text("Demand: ₹" + Rupee.formatInr(card.varianceAmount), style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                        Text("Demand: ₹" + Rupee.formatInr(card.varianceAmount), style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                     }
-                                    Text(card.reasonSummary, style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface))
+                                    Text(card.reasonSummary, style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface))
                                 }
                             }
                         }
 
                         is CopilotActionCardData.UnclaimedDeduction -> {
                             Card(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = ZeroTaxInnerShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.6f))),
                                 modifier = Modifier
@@ -772,8 +772,8 @@ fun ChatBubbleItem(
                                     .padding(top = 8.dp)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
-                                    Text(card.title, style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
-                                    Text("Section " + card.statutorySection + " • Eligible: ₹" + Rupee.formatInr(card.eligibleAmount), style = TextStyle(fontSize = 10.sp))
+                                    Text(card.title, style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal600))
+                                    Text("Section " + card.statutorySection + " • Eligible: ₹" + Rupee.formatInr(card.eligibleAmount), style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp))
                                 }
                             }
                         }
@@ -794,7 +794,7 @@ fun ChatBubbleItem(
                                 ) {
                                     Text(
                                         text = "[" + citation + "]",
-                                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                     )
                                 }
                             }
@@ -827,7 +827,7 @@ fun ChatBubbleItem(
                                 Text(
                                     text = attachedSummary,
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FigureFontFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isBot) {
@@ -844,7 +844,7 @@ fun ChatBubbleItem(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = message.timestamp,
-                style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = TextStyle(fontFamily = FigureFontFamily, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
     }

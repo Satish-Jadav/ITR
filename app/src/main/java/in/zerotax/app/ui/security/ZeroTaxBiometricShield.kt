@@ -161,7 +161,7 @@ fun BiometricShieldGate(
                         modifier = Modifier
                             .fillMaxWidth(0.85f)
                             .height(46.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ZeroTaxButtonShape,
                         border = androidx.compose.foundation.BorderStroke(1.dp, Slate700),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Slate300)
                     ) {
@@ -266,7 +266,7 @@ fun BiometricShieldGate(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = ZeroTaxButtonShape
                     ) {
                         Text("Confirm Unlock", fontWeight = FontWeight.Bold)
                     }

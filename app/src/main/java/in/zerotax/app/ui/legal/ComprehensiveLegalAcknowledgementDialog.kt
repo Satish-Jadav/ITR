@@ -140,7 +140,7 @@ fun ComprehensiveLegalAcknowledgementDialog(
                         Text(
                             text = statutoryLegalText,
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FigureFontFamily,
                                 fontSize = 11.sp,
                                 lineHeight = 16.sp,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -206,7 +206,7 @@ fun ComprehensiveLegalAcknowledgementDialog(
                             onAcknowledgeAndAccept(computedHash, timestamp)
                         },
                         enabled = allAccepted,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = ZeroTaxButtonShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (allAccepted) EnterpriseTeal600 else Slate400,
                             contentColor = PureWhite
@@ -228,7 +228,7 @@ fun ComprehensiveLegalAcknowledgementDialog(
 
                     OutlinedButton(
                         onClick = onDismiss,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = ZeroTaxButtonShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp)
@@ -290,7 +290,7 @@ private fun AcknowledgementCheckboxRow(
             )
             Text(
                 text = subtitle,
-                style = TextStyle(fontSize = 10.sp, lineHeight = 13.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate600)
+                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 13.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate600)
             )
         }
     }

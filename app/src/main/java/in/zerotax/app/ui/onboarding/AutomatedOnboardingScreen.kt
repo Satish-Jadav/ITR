@@ -199,7 +199,7 @@ private fun OnboardingTopBar(
     val topInset = `in`.zerotax.app.ui.components.getSafeStatusBarTopInset()
     Surface(
         color = if (isDark) Slate900 else PaletteSurface,
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isDark) Slate800 else PaletteSecondary),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Slate800 else PaletteSecondary),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -234,7 +234,7 @@ private fun OnboardingTopBar(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (isDark) EnterpriseTeal900.copy(alpha = 0.5f) else EnterpriseTeal50,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, EnterpriseTeal500)
+                        border = androidx.compose.foundation.BorderStroke(1.dp, EnterpriseTeal500)
                     ) {
                         Text(
                             text = "ITR-1",
@@ -447,7 +447,7 @@ private fun TrustAndAuthStepView(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             isError = pan.isNotEmpty() && !isPanValid,
-            textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold),
+            textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
             visualTransformation = VisualTransformation { text ->
                 TransformedText(AnnotatedString(text.text.uppercase()), OffsetMapping.Identity)

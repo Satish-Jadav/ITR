@@ -61,7 +61,7 @@ fun DpdpSection6MultilingualConsentCard(
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(16.dp)
+        shape = ZeroTaxCardShape
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -107,7 +107,7 @@ fun OneTapPdfDisambiguationCard(
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)),
-        shape = RoundedCornerShape(16.dp)
+        shape = ZeroTaxCardShape
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,7 +178,7 @@ fun BlackMoneyActForeignAssetModal(
             onClick = onAcknowledged,
             modifier = Modifier.fillMaxWidth().height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            shape = RoundedCornerShape(10.dp)
+            shape = ZeroTaxButtonShape
         ) {
             Text("I Acknowledge & Will Fill Schedule FA", fontWeight = FontWeight.Bold)
         }
@@ -194,7 +194,7 @@ fun EmployerTdsShieldCard(
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(16.dp)
+        shape = ZeroTaxCardShape
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,7 +222,7 @@ fun RegimeBreakEvenOptimizerCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
-        shape = RoundedCornerShape(16.dp)
+        shape = ZeroTaxCardShape
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("Dual-Regime Showdown", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -260,7 +260,7 @@ fun Presumptive44AdaAnd44AdSliderCard(
     val floorRate = if (is44AdaProfession) 50.0 else 6.0
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
-        shape = RoundedCornerShape(16.dp)
+        shape = ZeroTaxCardShape
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(if (is44AdaProfession) "Section 44ADA Presumptive (50% Floor)" else "Section 44AD Presumptive (6%/8% Floor)", fontWeight = FontWeight.Bold)
@@ -579,7 +579,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                             OutlinedButton(
                                                 onClick = { pdfPickerLauncher.launch("application/pdf") },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                shape = RoundedCornerShape(8.dp)
+                                                shape = ZeroTaxButtonShape
                                             ) {
                                                 Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(modifier = Modifier.width(8.dp))
@@ -641,7 +641,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("e.g. ABCDE1234F", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
-                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FigureFontFamily)
                                             )
                                             OutlinedTextField(
                                                 value = dateOfBirth,
@@ -650,7 +650,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("15081992", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
-                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FigureFontFamily)
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
@@ -662,7 +662,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("for Aadhaar/ICICI", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.fillMaxWidth(),
-                                                textStyle = TextStyle(fontSize = 12.sp)
+                                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
                                             )
                                             OutlinedTextField(
                                                 value = bankAccountLast4,
@@ -671,7 +671,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("Last 4 digits", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.fillMaxWidth(),
-                                                textStyle = TextStyle(fontSize = 12.sp)
+                                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
                                             )
                                         }
                                     }
@@ -684,7 +684,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                     onClick = { executeAutoUnlock() },
                                     enabled = pdfBytes != null && !isProcessing,
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = ZeroTaxButtonShape
                                 ) {
                                     if (isProcessing) {
                                         CircularProgressIndicator(
@@ -736,7 +736,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                             if (isSuccess && unlockedPassword != null) {
                                 item {
                                     Card(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = ZeroTaxCardShape,
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -770,7 +770,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                     ) {
                                                         Text(
                                                             text = unlockedPassword ?: "",
-                                                            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                                                            style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp),
                                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                         )
                                                     }
@@ -793,7 +793,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                     pdfSaverLauncher.launch("${cleanName}_decrypted.pdf")
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                shape = RoundedCornerShape(8.dp)
+                                                shape = ZeroTaxButtonShape
                                             ) {
                                                 Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(modifier = Modifier.width(8.dp))
@@ -816,7 +816,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                             if (extractedForm16 != null) {
                                 item {
                                     Card(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = ZeroTaxCardShape,
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                                         border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600)),
                                         modifier = Modifier.fillMaxWidth()
@@ -870,7 +870,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                         }
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    shape = RoundedCornerShape(8.dp)
+                                                    shape = ZeroTaxButtonShape
                                                 ) {
                                                     Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(18.dp))
                                                     Spacer(modifier = Modifier.width(8.dp))
@@ -931,12 +931,12 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("Enter PDF password", fontSize = 12.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
-                                                textStyle = TextStyle(fontSize = 12.sp)
+                                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
                                             )
                                             Button(
                                                 onClick = { executeManualUnlock() },
                                                 enabled = pdfBytes != null && manualPassword.isNotBlank() && !isProcessing,
-                                                shape = RoundedCornerShape(8.dp)
+                                                shape = ZeroTaxButtonShape
                                             ) {
                                                 Text("Unlock")
                                             }
@@ -986,7 +986,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("PAN (10-char)", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
-                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FigureFontFamily)
                                             )
                                             OutlinedTextField(
                                                 value = dateOfBirth,
@@ -995,7 +995,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("15081992", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
-                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                                textStyle = TextStyle(fontSize = 12.sp, fontFamily = FigureFontFamily)
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
@@ -1007,7 +1007,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("Taxpayer First Name", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.fillMaxWidth(),
-                                                textStyle = TextStyle(fontSize = 12.sp)
+                                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
                                             )
                                             OutlinedTextField(
                                                 value = bankAccountLast4,
@@ -1016,7 +1016,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 placeholder = { Text("1234", fontSize = 11.sp) },
                                                 singleLine = true,
                                                 modifier = Modifier.fillMaxWidth(),
-                                                textStyle = TextStyle(fontSize = 12.sp)
+                                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
                                             )
                                         }
                                     }
@@ -1091,9 +1091,9 @@ fun InstitutionPdfPasswordCheatsheetModal(
                             items(items) { (info, formula) ->
                                 val (title, category, computedPwd) = info
                                 Card(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = ZeroTaxCardShape,
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                    border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)),
+                                    border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
@@ -1134,7 +1134,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                 ) {
                                                     Text(
                                                         text = computedPwd,
-                                                        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = EnterpriseTeal700),
+                                                        style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = EnterpriseTeal700),
                                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                     )
                                                 }
@@ -1144,7 +1144,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                                         copiedPasswordFeedback = "Copied \"$title\" password to clipboard"
                                                     },
                                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = ZeroTaxButtonShape,
                                                     modifier = Modifier.height(32.dp)
                                                 ) {
                                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -1195,9 +1195,9 @@ fun InstitutionPdfPasswordCheatsheetModal(
                             ) {
                                 items(filteredRules) { rule ->
                                     Card(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = ZeroTaxCardShape,
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)),
+                                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable {
@@ -1232,7 +1232,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = "${rule.exampleDescription} -> ${rule.exampleInput}",
-                                                style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             )
                                         }
                                     }
@@ -1246,7 +1246,7 @@ fun InstitutionPdfPasswordCheatsheetModal(
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = ZeroTaxButtonShape
                 ) {
                     Text("Close")
                 }
@@ -1268,10 +1268,10 @@ fun PreSubmissionSafetyChecklistCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1388,7 +1388,7 @@ private fun SafetyChecklistItem(
                 )
                 Text(
                     text = statutoryRef,
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
             Text(
@@ -1417,9 +1417,9 @@ fun Section87AMarginalReliefExplainerCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = EmeraldSuccessBg.copy(alpha = 0.5f)),
-        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.4f)))
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.4f)))
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -1557,10 +1557,10 @@ fun FilingTierSelectorCard(
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = ZeroTaxCardShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = CardDefaults.outlinedCardBorder().copy(
-            width = 0.5.dp,
+            width = 1.dp,
             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
         ),
         modifier = modifier.fillMaxWidth()
@@ -1646,14 +1646,14 @@ fun FilingTierSelectorCard(
                 ) {
                     Text(
                         text = selectedPlan.incomeLimit,
-                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer),
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
 
                 Text(
                     text = if (showFeatures) "Hide features ▴" else "View features (${selectedPlan.features.size}) ▾",
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary),
+                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.clickable { showFeatures = !showFeatures }
                 )
             }
@@ -1743,7 +1743,7 @@ fun TaxPaymentAndChallanHubModal(
                             )
                             Text(
                                 "PAN: $pan • Major Head 0021",
-                                style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate500)
+                                style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate500)
                             )
                         }
                     }
@@ -1796,13 +1796,13 @@ fun TaxPaymentAndChallanHubModal(
                                     .fillMaxWidth()
                                     .padding(vertical = 3.dp)
                                     .clickable { selectedChannel = channel },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = ZeroTaxCardShape,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isSelected) getTealHighlightBg() else MaterialTheme.colorScheme.surfaceVariant
                                 ),
                                 border = if (isSelected) {
                                     CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
-                                } else CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                                } else CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -1857,7 +1857,7 @@ fun TaxPaymentAndChallanHubModal(
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = ZeroTaxButtonShape
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
@@ -1878,7 +1878,7 @@ fun TaxPaymentAndChallanHubModal(
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = ZeroTaxButtonShape
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
@@ -1894,7 +1894,7 @@ fun TaxPaymentAndChallanHubModal(
                             TaxPaymentChannel.RTGS_NEFT -> {
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = AmberWarningBg),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = ZeroTaxCardShape,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
@@ -1909,7 +1909,7 @@ fun TaxPaymentAndChallanHubModal(
                             TaxPaymentChannel.OVER_THE_COUNTER -> {
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = Slate100),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = ZeroTaxCardShape,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
@@ -1928,7 +1928,7 @@ fun TaxPaymentAndChallanHubModal(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = ZeroTaxCardShape,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
@@ -2027,7 +2027,7 @@ fun TaxPaymentAndChallanHubModal(
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(6.dp)
+                                    shape = ZeroTaxButtonShape
                                 ) {
                                     Text("Verify & Save to Schedule IT")
                                 }

@@ -143,9 +143,9 @@ private fun IncomeFlowVisualizerView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = getTealHighlightBg()),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -155,7 +155,7 @@ private fun IncomeFlowVisualizerView(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Visual transparency of every single rupee from earnings to government tax credits.",
-                        style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             }
@@ -239,9 +239,9 @@ private fun IncomeFlowVisualizerView(
             // Progressive Tax Brackets (AY 2026-27 Meter)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("New Regime Tax Slabs (Budget 2025, AY 2026-27):", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -284,7 +284,7 @@ private fun WaterfallBarItem(
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) getEmeraldSuccessBg() else MaterialTheme.colorScheme.surface
         ),
@@ -308,7 +308,7 @@ private fun WaterfallBarItem(
                 )
                 Text(
                     text = (if (amount < 0) "- " else "") + "₹${Rupee.formatInr(kotlin.math.abs(amount))}",
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = color)
+                    style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = color)
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -319,7 +319,7 @@ private fun WaterfallBarItem(
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
             Spacer(Modifier.height(4.dp))
-            Text(description, style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+            Text(description, style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
         }
     }
 }
@@ -330,8 +330,8 @@ private fun TaxBracketRow(range: String, rate: String, isActive: Boolean) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.5.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(range, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
-        Text(rate, style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isActive) EnterpriseTeal600 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
+        Text(range, style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
+        Text(rate, style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (isActive) EnterpriseTeal600 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
     }
 }
 
@@ -349,10 +349,10 @@ private fun ThreeWayReconciliationRadarView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = if (isAutoHealed) getEmeraldSuccessBg() else getAmberWarningBg()),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(if (isAutoHealed) EmeraldSuccess else AmberWarning)
                 )
             ) {
@@ -381,7 +381,7 @@ private fun ThreeWayReconciliationRadarView(
                         } else {
                             "Triangulating data from Employer Form 16, TRACES Form 26AS, and ITD Annual Information Statement (AIS) to prevent Section 143(1)(a) demand notices."
                         },
-                        style = TextStyle(fontSize = 11.sp, color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurfaceVariant else Slate700)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurfaceVariant else Slate700)
                     )
                 }
             }
@@ -428,7 +428,7 @@ private fun ThreeWayReconciliationRadarView(
             Button(
                 onClick = { isAutoHealed = true },
                 enabled = !isAutoHealed,
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                 modifier = Modifier.fillMaxWidth().height(44.dp)
             ) {
@@ -462,10 +462,10 @@ private fun ThreeWayComparisonItem(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(
-            width = 0.5.dp,
+            width = 1.dp,
             brush = androidx.compose.ui.graphics.SolidColor(if (isMatched) EmeraldSuccess.copy(alpha = 0.4f) else AmberWarning)
         )
     ) {
@@ -477,21 +477,21 @@ private fun ThreeWayComparisonItem(
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("Form 16 (Employer)", style = TextStyle(fontSize = 10.sp, color = Slate500))
-                    Text(form16Val, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
+                    Text("Form 16 (Employer)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
+                    Text(form16Val, style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
                 }
                 Column {
-                    Text("Form 26AS (TRACES)", style = TextStyle(fontSize = 10.sp, color = Slate500))
-                    Text(form26AsVal, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
+                    Text("Form 26AS (TRACES)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
+                    Text(form26AsVal, style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("AIS / TIS (ITD Portal)", style = TextStyle(fontSize = 10.sp, color = Slate500))
-                    Text(aisVal, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
+                    Text("AIS / TIS (ITD Portal)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
+                    Text(aisVal, style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
                 }
             }
             if (statusNote != null) {
                 Spacer(Modifier.height(4.dp))
-                Text(statusNote, style = TextStyle(fontSize = 10.sp, color = if (isMatched) EmeraldSuccess else AmberWarning, fontWeight = FontWeight.Medium))
+                Text(statusNote, style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = if (isMatched) EmeraldSuccess else AmberWarning, fontWeight = FontWeight.Medium))
             }
         }
     }
@@ -510,9 +510,9 @@ private fun StatutoryTaxCalendarView() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = getIndigoStatutoryBg()),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(IndigoStatutory))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(IndigoStatutory))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -533,7 +533,7 @@ private fun StatutoryTaxCalendarView() {
                     Text(
                         text = "Regular ITR Filing Deadline: July 31, 2026",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FigureFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isSystemInDarkTheme()) IndigoStatutoryDark else IndigoStatutory
@@ -541,7 +541,7 @@ private fun StatutoryTaxCalendarView() {
                     )
                     Text(
                         text = "$daysLeftForFiling days remaining to file u/s 139(1) with zero late fees.",
-                        style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             }
@@ -616,7 +616,7 @@ private fun CalendarMilestoneCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.5.dp),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlight) EmeraldSuccessBg else MaterialTheme.colorScheme.surface
         ),
@@ -632,10 +632,10 @@ private fun CalendarMilestoneCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                Text(penaltyNotice, style = TextStyle(fontSize = 10.sp, color = Slate500))
+                Text(penaltyNotice, style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(date, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                Text(date, style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                 StatutoryBadge(
                     text = if (isPassed) "Completed" else "Upcoming",
                     tone = if (isPassed) BadgeTone.NEUTRAL else if (isHighlight) BadgeTone.SUCCESS else BadgeTone.STATUTORY
@@ -658,16 +658,16 @@ private fun HistoricalItrDossierView(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = EnterpriseTeal50),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("Multi-Year Verified Taxpayer Dossier", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "3-Year comparative record of filed returns, income trajectory, and CPC refunds for Home Loans, Credit Lines, and Visa processing.",
-                        style = TextStyle(fontSize = 11.sp, color = Slate600)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600)
                     )
                 }
             }
@@ -686,7 +686,7 @@ private fun HistoricalItrDossierView(
                 Spacer(Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -697,7 +697,7 @@ private fun HistoricalItrDossierView(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Sync via Income Tax Portal in Filing Hub to retrieve verified Section 143(1) CPC acknowledgements for AY 2025-26 and AY 2024-25 directly from the government servers.",
-                            style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
@@ -707,7 +707,7 @@ private fun HistoricalItrDossierView(
 
             Button(
                 onClick = { /* Export verified dossier */ },
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                 modifier = Modifier.fillMaxWidth().height(44.dp)
             ) {
@@ -737,9 +737,9 @@ private fun HistoricalYearCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -750,7 +750,7 @@ private fun HistoricalYearCard(
             EnterpriseLedgerRow(label = "Reported Gross Income", amount = grossSalary)
             EnterpriseLedgerRow(label = "CPC Net Refund Credited", amount = refund, isHighlighted = true)
             Spacer(Modifier.height(4.dp))
-            Text("Status: $status", style = TextStyle(fontSize = 10.sp, color = Slate500))
+            Text("Status: $status", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500))
         }
     }
 }

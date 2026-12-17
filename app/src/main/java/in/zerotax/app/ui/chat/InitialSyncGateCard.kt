@@ -38,9 +38,9 @@ fun InitialSyncGateCard(
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(12.dp)
+                shape = ZeroTaxCardShape
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
@@ -74,7 +74,7 @@ fun InitialSyncGateCard(
             ) {
                 Button(
                     onClick = onConnectItdPortal,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ZeroTaxButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess),
                     modifier = Modifier.weight(1f).height(42.dp)
                 ) {
@@ -92,7 +92,7 @@ fun InitialSyncGateCard(
 
                 OutlinedButton(
                     onClick = onScanForm16,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ZeroTaxButtonShape,
                     modifier = Modifier.weight(1f).height(42.dp)
                 ) {
                     Icon(
@@ -136,9 +136,9 @@ fun PostSyncDiagnosticCard(
             .border(
                 width = 1.dp,
                 color = EmeraldSuccess.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(12.dp)
+                shape = ZeroTaxCardShape
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
@@ -250,7 +250,7 @@ fun PostSyncDiagnosticCard(
                         "Save ₹${IndianCurrencyFormatter.formatLakhs(taxSavings)}",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF059669)
+                            color = ForestGreenPrimary
                         )
                     )
                 }
@@ -278,7 +278,7 @@ fun PostSyncDiagnosticCard(
 
             Button(
                 onClick = onProceedToFiling,
-                shape = RoundedCornerShape(8.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ButtonSuccessBg,
                     contentColor = ButtonSuccessText

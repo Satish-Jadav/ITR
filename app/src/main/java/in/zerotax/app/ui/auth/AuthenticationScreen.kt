@@ -134,7 +134,7 @@ fun AuthenticationScreen(
             // 1. Trust Pill Badge (Palette styled)
             val isDarkAuth = isSystemInDarkTheme()
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = ZeroTaxCardShape,
                 color = if (isDarkAuth) Slate800 else PaletteMuted,
                 border = androidx.compose.foundation.BorderStroke(1.dp, if (isDarkAuth) Slate700 else PaletteSecondary),
                 modifier = Modifier.clickable { showTrustShieldModal = true }
@@ -332,7 +332,7 @@ fun AuthenticationScreen(
                             )
                             Text(
                                 text = if (isPanFormatValid) "Valid PAN structure • Verified with ITR on submit" else "Must be 10 characters (5 letters, 4 digits, 1 letter)",
-                                style = TextStyle(fontSize = 11.sp, color = if (isPanFormatValid) EmeraldSuccess else CrimsonDanger, fontWeight = FontWeight.Medium)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isPanFormatValid) EmeraldSuccess else CrimsonDanger, fontWeight = FontWeight.Medium)
                             )
                         }
                     }
@@ -510,7 +510,7 @@ fun AuthenticationScreen(
                 OutlinedButton(
                     onClick = { showGoogleAccountPicker = false },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = ZeroTaxButtonShape
                 ) {
                     Text("Cancel", style = MaterialTheme.typography.labelMedium)
                 }

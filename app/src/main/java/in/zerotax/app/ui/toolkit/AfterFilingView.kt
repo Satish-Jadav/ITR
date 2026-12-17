@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import `in`.zerotax.app.ui.theme.ZeroTaxCardShape
 import `in`.zerotax.core.taxengine.lifecycle.IntimationColumnValues
 import `in`.zerotax.core.taxengine.lifecycle.PortalRefundStatus
 import `in`.zerotax.core.taxengine.lifecycle.RefundStatusGuide
@@ -128,7 +129,7 @@ fun AfterFilingView(pan: String, filed: FiledReturnFigures) {
         if (report != null) {
             item {
                 Card(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -167,7 +168,7 @@ fun AfterFilingView(pan: String, filed: FiledReturnFigures) {
             item {
                 val advice = RefundStatusGuide.advise(s)
                 Card(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = if (advice.urgent) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
                     ),

@@ -174,7 +174,7 @@ fun DualRegionNriComplianceScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Global Income Taxable?", style = TextStyle(fontSize = 11.sp, color = Slate600))
+                                Text("Global Income Taxable?", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
                                 Text(
                                     if (residencyDecision.isGlobalIncomeTaxableInIndia) "YES (All Worldwide)" else "NO (India Only)",
                                     style = MaterialTheme.typography.labelMedium.copy(
@@ -189,7 +189,7 @@ fun DualRegionNriComplianceScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("NRE 100% Tax Exemption?", style = TextStyle(fontSize = 11.sp, color = Slate600))
+                                Text("NRE 100% Tax Exemption?", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
                                 Text(
                                     if (residencyDecision.isEligibleForNreTaxExemption) "YES (Sec 10(4))" else "NO (Resident NRO/SB)",
                                     style = MaterialTheme.typography.labelMedium.copy(
@@ -204,7 +204,7 @@ fun DualRegionNriComplianceScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Sec 44AD Presumptive?", style = TextStyle(fontSize = 11.sp, color = Slate600))
+                                Text("Sec 44AD Presumptive?", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
                                 Text(
                                     if (residencyDecision.isEligibleForSection44AD) "ELIGIBLE" else "BARRED (Resident Only)",
                                     style = MaterialTheme.typography.labelMedium.copy(
@@ -226,7 +226,7 @@ fun DualRegionNriComplianceScreen(
                         .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                     )
                 ) {
@@ -244,7 +244,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("Days in India (Current FY)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                             OutlinedTextField(
                                 value = daysPast4FysText,
@@ -252,7 +252,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("Days in Preceding 4 FYs") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                         }
 
@@ -265,7 +265,7 @@ fun DualRegionNriComplianceScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Indian Citizen / PIO Visiting India:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Relaxed 120-day or 182-day threshold", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                Text("Relaxed 120-day or 182-day threshold", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                             }
                             Switch(
                                 checked = isCitizenVisiting,
@@ -283,7 +283,7 @@ fun DualRegionNriComplianceScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Indian Sourced Income > ₹15 Lakhs:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Triggers 120-day rule u/s 6(1)(c) / 6(1A)", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                Text("Triggers 120-day rule u/s 6(1)(c) / 6(1A)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                             }
                             Switch(
                                 checked = indianIncomeOver15L,
@@ -303,7 +303,7 @@ fun DualRegionNriComplianceScreen(
                         .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                     )
                 ) {
@@ -332,7 +332,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("NRE Savings Interest (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                             OutlinedTextField(
                                 value = fcnrInterestText,
@@ -340,7 +340,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("FCNR Deposit Interest (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                             OutlinedTextField(
                                 value = nroInterestText,
@@ -348,7 +348,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("NRO Interest (30% TDS ₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                             OutlinedTextField(
                                 value = foreignIncomeText,
@@ -356,7 +356,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("Foreign Sourced Salary (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                         }
 
@@ -375,7 +375,7 @@ fun DualRegionNriComplianceScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Sec 10(4) Exempted", style = MaterialTheme.typography.bodySmall.copy(color = EmeraldSuccess, fontWeight = FontWeight.Medium))
-                                Text("₹${"%,d".format(taxResult.nreInterestExemptUnderSec10_4 + taxResult.fcnrInterestExemptUnderSec10_4)}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                                Text("₹${"%,d".format(taxResult.nreInterestExemptUnderSec10_4 + taxResult.fcnrInterestExemptUnderSec10_4)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 0.5.dp)
                             Row(
@@ -384,7 +384,7 @@ fun DualRegionNriComplianceScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("NRO TDS Withheld (30%)", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
-                                Text("₹${"%,d".format(taxResult.nroTdsDeductedAt30Percent)}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                                Text("₹${"%,d".format(taxResult.nroTdsDeductedAt30Percent)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 0.5.dp)
                             Row(
@@ -393,7 +393,7 @@ fun DualRegionNriComplianceScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(if (taxResult.estimatedRefundOrBalancePayable >= 0) "Estimated Refund" else "Balance Payable", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
-                                Text("₹${"%,d".format(kotlin.math.abs(taxResult.estimatedRefundOrBalancePayable))}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (taxResult.estimatedRefundOrBalancePayable >= 0) EmeraldSuccess else AmberWarning))
+                                Text("₹${"%,d".format(kotlin.math.abs(taxResult.estimatedRefundOrBalancePayable))}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (taxResult.estimatedRefundOrBalancePayable >= 0) EmeraldSuccess else AmberWarning))
                             }
                         }
                     }
@@ -408,7 +408,7 @@ fun DualRegionNriComplianceScreen(
                         .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                     )
                 ) {
@@ -438,7 +438,7 @@ fun DualRegionNriComplianceScreen(
                                         modifier = Modifier.size(12.dp)
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Copy Form 10F", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                    Text("Copy Form 10F", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }
@@ -457,7 +457,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("Country of Residence") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp)
                             )
                             OutlinedTextField(
                                 value = treatyRateText,
@@ -465,7 +465,7 @@ fun DualRegionNriComplianceScreen(
                                 label = { Text("DTAA Rate (%)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
                         }
 
@@ -482,7 +482,7 @@ fun DualRegionNriComplianceScreen(
                             Text(
                                 text = taxResult.form10FMarkdown,
                                 style = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FigureFontFamily,
                                     fontSize = 11.sp,
                                     lineHeight = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurface

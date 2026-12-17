@@ -273,7 +273,7 @@ fun ZeroTaxFourTapSpineScaffold(
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp,
                     border = androidx.compose.foundation.BorderStroke(
-                        0.5.dp,
+                        1.dp,
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                 ) {
@@ -309,11 +309,11 @@ fun ZeroTaxFourTapSpineScaffold(
                             text = uiState.currentTap!!.title,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = EnterpriseTeal700
+                                color = if (isSystemInDarkTheme()) SageMintLight else ForestGreenPrimary
                             )
                         )
 
-                        StatutoryBadge(text = "AY ${uiState.assessmentYear}", tone = BadgeTone.STATUTORY)
+                        StatutoryBadge(text = "AY ${uiState.assessmentYear}", tone = BadgeTone.SUCCESS)
                     }
                 }
             } else {
@@ -333,12 +333,7 @@ fun ZeroTaxFourTapSpineScaffold(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
                 color = if (isDarkNav) Slate950 else PureWhite,
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = androidx.compose.foundation.BorderStroke(
-                    0.5.dp,
-                    if (isDarkNav) Slate800 else Color(0xFFE5EAE7)
-                )
+                border = androidx.compose.foundation.BorderStroke(1.dp, zeroTaxDividerColor())
             ) {
                 Row(
                     modifier = Modifier
@@ -356,8 +351,8 @@ fun ZeroTaxFourTapSpineScaffold(
 
                     icons.forEach { (tab, icon, label) ->
                         val isSelected = uiState.selectedWorkspaceTab == tab
-                        val activePillColor = if (isDarkNav) Slate800 else Color(0xFFDEE5F5)
-                        val iconColor = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate500 else Slate400)
+                        val activePillColor = if (isDarkNav) Slate800 else NavPillActive
+                        val iconColor = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate400 else Slate600)
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -389,9 +384,10 @@ fun ZeroTaxFourTapSpineScaffold(
                             Text(
                                 text = label,
                                 style = TextStyle(
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate500 else Slate500)
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) (if (isDarkNav) PureWhite else Slate900) else (if (isDarkNav) Slate400 else Slate600)
                                 )
                             )
                         }
@@ -734,10 +730,10 @@ private fun Stage1IdentityConsent(
 
         // Assessment Year Selector (Current & Previous Year Option)
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = ZeroTaxCardShape,
             color = if (isDark) Slate850 else PureWhite,
             border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Slate700 else Slate300),
-            shadowElevation = 1.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -758,7 +754,7 @@ private fun Stage1IdentityConsent(
                         }
                         Text(
                             text = "Assessment Year (AY)",
-                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900)
                         )
                     }
                     if (assessmentYear != "2026-27") {
@@ -770,7 +766,7 @@ private fun Stage1IdentityConsent(
                         ) {
                             Text(
                                 text = "Previous Year Mode",
-                                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AmberPillText)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AmberPillText)
                             )
                         }
                     }
@@ -788,7 +784,7 @@ private fun Stage1IdentityConsent(
                         ) {
                             Text(
                                 text = ayLabel,
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) PureWhite else (if (isDark) PureWhite else Slate800),
@@ -803,7 +799,7 @@ private fun Stage1IdentityConsent(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = if (assessmentYear == "2024-25") "• Section 139(8A) ITR-U mode: File past missed return or declare income safely." else "• Belated Return u/s 139(4) or ITR-U mode enabled for FY 2024-25.",
-                        style = TextStyle(fontSize = 11.sp, color = AmberPillText, fontWeight = FontWeight.Medium)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = AmberPillText, fontWeight = FontWeight.Medium)
                     )
                 }
             }
@@ -832,7 +828,7 @@ private fun Stage1IdentityConsent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EnterpriseTeal600)
-                    Text("Verifying PAN with Income Tax Department records...", style = TextStyle(fontSize = 11.sp, color = EnterpriseTeal700, fontWeight = FontWeight.SemiBold))
+                    Text("Verifying PAN with Income Tax Department records...", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = EnterpriseTeal700, fontWeight = FontWeight.SemiBold))
                 }
             }
         } else if (isPanVerifiedWithItr) {
@@ -852,9 +848,9 @@ private fun Stage1IdentityConsent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "✓ Verified with ITD: ${taxpayerFullName.ifBlank { "Active Taxpayer" }}",
-                            style = TextStyle(fontSize = 12.sp, color = EmeraldSuccess, fontWeight = FontWeight.Bold)
+                            style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = EmeraldSuccess, fontWeight = FontWeight.Bold)
                         )
-                        Text("CBDT Status: VALID • Linked to ZeroTax Vault", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                        Text("CBDT Status: VALID • Linked to ZeroTax Vault", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                     }
                 }
             }
@@ -872,9 +868,9 @@ private fun Stage1IdentityConsent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(Icons.Default.ErrorOutline, null, tint = CrimsonDanger, modifier = Modifier.size(18.dp))
-                    Text(panVerificationError, style = TextStyle(fontSize = 11.sp, color = CrimsonDanger), modifier = Modifier.weight(1f))
+                    Text(panVerificationError, style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = CrimsonDanger), modifier = Modifier.weight(1f))
                     TextButton(onClick = onVerifyPanWithItr) {
-                        Text("Retry", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CrimsonDanger))
+                        Text("Retry", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CrimsonDanger))
                     }
                 }
             }
@@ -956,9 +952,9 @@ private fun Stage1IdentityConsent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenPasswordCheatsheet() },
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            border = CardDefaults.outlinedCardBorder().copy(width = 0.75.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
         ) {
             Row(
                 modifier = Modifier
@@ -1079,7 +1075,7 @@ private fun Stage2DocumentDiscovery(
         // Real-Time Salary Input Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1187,7 +1183,7 @@ private fun Stage2DocumentDiscovery(
         // Employer Details Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1255,7 +1251,7 @@ private fun Stage2DocumentDiscovery(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenAisTransactions() },
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1374,7 +1370,7 @@ private fun Stage3Reconciliation(
         // Real-Time TDS Reconciliation Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1430,7 +1426,7 @@ private fun Stage3Reconciliation(
         // Real-Time Chapter VI-A Deductions Editor
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1523,7 +1519,7 @@ private fun Stage3Reconciliation(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenDeductionsAdvisor() },
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.dp,
@@ -1630,10 +1626,10 @@ private fun Stage4RegimeShowdown(
         // Form recommendation card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
             border = CardDefaults.outlinedCardBorder().copy(
-                width = 0.75.dp,
+                width = 1.dp,
                 brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
             )
         ) {

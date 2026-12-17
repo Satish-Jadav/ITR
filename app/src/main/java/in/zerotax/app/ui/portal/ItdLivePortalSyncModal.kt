@@ -221,7 +221,7 @@ fun ItdLivePortalSyncModal(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -273,7 +273,7 @@ fun ItdLivePortalSyncModal(
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = if (isDark) EmeraldSuccessBgDark else EmeraldSuccessBg,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, EmeraldSuccess),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldSuccess),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

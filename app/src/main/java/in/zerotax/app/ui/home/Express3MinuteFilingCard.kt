@@ -54,16 +54,16 @@ fun Express3MinuteFilingCard(
     } else "Not Linked"
 
     val cardBorderBrush = Brush.horizontalGradient(
-        listOf(EnterpriseTeal500, EmeraldSuccess, Color(0xFF10B981))
+        listOf(EnterpriseTeal500, EmeraldSuccess, ForestGreenAccent)
     )
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = CardDefaults.outlinedCardBorder().copy(
-            width = 0.5.dp,
+            width = 1.dp,
             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
         )
     ) {
@@ -131,7 +131,7 @@ fun Express3MinuteFilingCard(
                         },
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF059669)
+                            color = ForestGreenPrimary
                         )
                     )
 

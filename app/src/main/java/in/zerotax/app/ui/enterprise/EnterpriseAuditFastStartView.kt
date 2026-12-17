@@ -108,7 +108,7 @@ fun EnterpriseAuditFastStartView(
         // CHARTERED ACCOUNTANT (CA) AUDIT & CLIENT PAIRING DESK
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
@@ -175,7 +175,7 @@ fun EnterpriseAuditFastStartView(
         // EXECUTIVE SUITE LAUNCHER CARD
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = Slate900),
             border = androidx.compose.foundation.BorderStroke(1.5.dp, EnterpriseTeal500)
         ) {

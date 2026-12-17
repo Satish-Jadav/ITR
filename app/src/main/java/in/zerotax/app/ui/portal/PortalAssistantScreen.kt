@@ -548,7 +548,7 @@ fun PortalAssistantScreen(
                             ) {
                                 Text(
                                     text = loc.code.take(2).uppercase(),
-                                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isSel) PureWhite else if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Slate600)
+                                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isSel) PureWhite else if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Slate600)
                                 )
                             }
                         }
@@ -596,9 +596,9 @@ fun PortalAssistantScreen(
                 } else if (currentExplanation != null) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(4.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
+                        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -658,7 +658,7 @@ private fun ReviewAndConsentStage(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
@@ -690,7 +690,7 @@ private fun ReviewAndConsentStage(
             // Refund Bank Account Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
@@ -718,7 +718,7 @@ private fun ReviewAndConsentStage(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "IFSC: ${selectedBank.ifscCode} • ${selectedBank.accountType} Account",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate500)
+                        style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate500)
                     )
                 }
             }
@@ -728,9 +728,9 @@ private fun ReviewAndConsentStage(
             // Statutory Declaration Checkbox u/s 140
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
+                shape = ZeroTaxCardShape,
                 colors = CardDefaults.cardColors(containerColor = getIndigoStatutoryBg()),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(IndigoStatutory.copy(alpha = 0.4f)))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(IndigoStatutory.copy(alpha = 0.4f)))
             ) {
                 Row(
                     modifier = Modifier
@@ -810,9 +810,9 @@ private fun InAppAuthenticationStage(
         // Security Callout (DPDP Act 2023 §12(3))
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = getEmeraldSuccessBg()),
-            border = CardDefaults.outlinedCardBorder().copy(width = 0.75.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
+            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -850,9 +850,9 @@ private fun InAppAuthenticationStage(
         // Direct Official Web Portal Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = if (isDark) MaterialTheme.colorScheme.surfaceVariant else Slate50),
-            border = CardDefaults.outlinedCardBorder().copy(width = 0.75.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
+            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f)))
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -961,11 +961,11 @@ private fun DirectSubmissionStage(
         // Active ERI Gateway Badge
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = if (activeDriverType == "QUICKO_ERI") EnterpriseTeal50 else if (activeDriverType == "CBDT_DIRECT_ERI") Color(0xFFD1FAE5) else Slate100,
+            color = if (activeDriverType == "QUICKO_ERI") EnterpriseTeal50 else if (activeDriverType == "CBDT_DIRECT_ERI") SageMintPill else Slate100,
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
                 if (activeDriverType == "QUICKO_ERI") EnterpriseTeal600.copy(alpha = 0.5f)
-                else if (activeDriverType == "CBDT_DIRECT_ERI") Color(0xFF10B981).copy(alpha = 0.5f)
+                else if (activeDriverType == "CBDT_DIRECT_ERI") SageMintBorder
                 else Slate300
             ),
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
@@ -984,7 +984,7 @@ private fun DirectSubmissionStage(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         color = if (activeDriverType == "QUICKO_ERI") EnterpriseTeal700
-                        else if (activeDriverType == "CBDT_DIRECT_ERI") Color(0xFF047857)
+                        else if (activeDriverType == "CBDT_DIRECT_ERI") ForestGreenPrimary
                         else Slate700
                     )
                 )
@@ -993,7 +993,7 @@ private fun DirectSubmissionStage(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(4.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
         ) {
@@ -1017,7 +1017,7 @@ private fun DirectSubmissionStage(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = "Status: $stepText",
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate600)
+                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate600)
                 )
             }
         }
@@ -1061,7 +1061,7 @@ private fun FilingTypeCard(
     val today = remember { java.time.LocalDate.now() }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
     ) {
@@ -1152,7 +1152,7 @@ private fun MissingReturnDetailsCard(
     val others = gaps.filter { fieldsForGap(it).isEmpty() }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(4.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
     ) {
@@ -1225,7 +1225,7 @@ private fun AadhaarEVerificationStage(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
         ) {
@@ -1237,7 +1237,7 @@ private fun AadhaarEVerificationStage(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = acknowledgmentNumber,
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
+                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EnterpriseTeal900)
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -1309,7 +1309,7 @@ private fun CompletedConfirmationStage(
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(4.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = getEmeraldSuccessBg()),
             border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EmeraldSuccess.copy(alpha = 0.5f)))
         ) {
@@ -1351,7 +1351,7 @@ private fun CompletedConfirmationStage(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(4.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
         ) {
@@ -1373,9 +1373,9 @@ private fun CompletedConfirmationStage(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(4.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-            border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+            border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(

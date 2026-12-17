@@ -215,7 +215,7 @@ fun DocumentVaultScreen(
                         if (searchQuery.isEmpty()) {
                             Text(
                                 text = "Search forms, tax slips, capital gains...",
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
                                     color = if (isDark) Slate500 else Slate400
                                 )
@@ -226,7 +226,7 @@ fun DocumentVaultScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         singleLine = true,
-                        textStyle = TextStyle(
+                        textStyle = TextStyle(fontFamily = InterFontFamily,
                             fontSize = 13.sp,
                             color = if (isDark) PureWhite else Slate900
                         ),
@@ -276,9 +276,9 @@ fun DocumentVaultScreen(
                 }
                 items(filteredCards) { doc ->
                     Card(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ZeroTaxCardShape,
                         colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         border = CardDefaults.outlinedCardBorder().copy(
                             width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -322,10 +322,10 @@ fun DocumentVaultScreen(
                                 ) {
                                     Text(
                                         text = doc.statusBadge,
-                                        style = TextStyle(
+                                        style = TextStyle(fontFamily = InterFontFamily,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (doc.badgeToneIsMint) ForestGreenPrimary else Color(0xFFB46E13)
+                                            color = if (doc.badgeToneIsMint) ForestGreenPrimary else AmberPillText
                                         )
                                     )
                                 }
@@ -335,7 +335,7 @@ fun DocumentVaultScreen(
                             Column {
                                 Text(
                                     text = doc.title,
-                                    style = TextStyle(
+                                    style = TextStyle(fontFamily = InterFontFamily,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) PureWhite else Slate900,
@@ -346,7 +346,7 @@ fun DocumentVaultScreen(
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = doc.sourceSubtitle,
-                                    style = TextStyle(
+                                    style = TextStyle(fontFamily = InterFontFamily,
                                         fontSize = 11.sp,
                                         color = if (isDark) Slate400 else Slate600
                                     ),
@@ -357,7 +357,7 @@ fun DocumentVaultScreen(
                             // Bottom: Metric Line
                             Text(
                                 text = doc.metricLine,
-                                style = TextStyle(
+                                style = TextStyle(fontFamily = InterFontFamily,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (isDark) SageMintLight else ForestGreenPrimary
@@ -416,7 +416,7 @@ fun DocumentVaultScreen(
                             Column {
                                 Text(
                                     text = "Upload Secure Tax Documents",
-                                    style = TextStyle(
+                                    style = TextStyle(fontFamily = InterFontFamily,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isDark) PureWhite else Slate900
@@ -425,7 +425,7 @@ fun DocumentVaultScreen(
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = "PDF, scanned image, or password-protected statement",
-                                    style = TextStyle(
+                                    style = TextStyle(fontFamily = InterFontFamily,
                                         fontSize = 11.sp,
                                         color = if (isDark) Slate400 else Slate600
                                     )

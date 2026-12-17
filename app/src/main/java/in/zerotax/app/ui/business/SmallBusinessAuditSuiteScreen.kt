@@ -218,7 +218,7 @@ fun SmallBusinessAuditSuiteScreen(
                             )
                             Text(
                                 text = subtitle,
-                                style = TextStyle(fontSize = 10.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate500)
+                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Slate500)
                             )
                         }
                     }
@@ -294,15 +294,15 @@ fun SmallBusinessAuditSuiteScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column {
-                                        Text("Audit Due Date (Form 3CD):", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                        Text("Audit Due Date (Form 3CD):", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                         Text(report.statutoryAuditDueDate, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = CrimsonDanger))
                                     }
                                     Column {
-                                        Text("ITR Filing Due Date:", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                        Text("ITR Filing Due Date:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                         Text(report.itrDueDateWithAudit, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                                     }
                                     Column {
-                                        Text("Sec 271B Penalty Shield:", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                        Text("Sec 271B Penalty Shield:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                         Text("Up to ₹${"%,d".format(report.potentialSection271BPenalty)}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = CrimsonDanger))
                                     }
                                 }
@@ -317,7 +317,7 @@ fun SmallBusinessAuditSuiteScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -345,7 +345,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 label = { Text("Total Gross Turnover / Receipts (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 13.sp)
                             )
 
                             Spacer(Modifier.height(8.dp))
@@ -360,7 +360,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Digital (UPI/Bank ₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                                 OutlinedTextField(
                                     value = cashTurnoverText,
@@ -368,7 +368,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Cash Receipts (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                                 OutlinedTextField(
                                     value = declaredProfitText,
@@ -376,7 +376,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Declared Net Profit (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                                 OutlinedTextField(
                                     value = totalPaymentsText,
@@ -384,7 +384,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Total Payments / Expenses (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                             }
 
@@ -397,7 +397,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text("Section 44AD(4) 5-Year Lock-In:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                        Text("Did you opt out of 44AD in any of the last 5 assessment years?", style = TextStyle(fontSize = 11.sp, color = Slate600))
+                                        Text("Did you opt out of 44AD in any of the last 5 assessment years?", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
                                     }
                                     Switch(
                                         checked = optedOutInPast5Years,
@@ -416,7 +416,7 @@ fun SmallBusinessAuditSuiteScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -449,7 +449,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 label = { Text("Clause 22 / Sec 43B(h): MSME Overdue Dues >45 Days (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                             )
                             Spacer(Modifier.height(8.dp))
 
@@ -463,7 +463,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Sec 40A(3): Cash >₹10k/day (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                                 OutlinedTextField(
                                     value = expensesWithoutTdsText,
@@ -471,7 +471,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     label = { Text("Sec 40(a)(ia): Missing TDS (₹)") },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                    textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                                 )
                             }
 
@@ -483,7 +483,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 label = { Text("Clause 26 / Sec 43B: Unpaid GST, PF, ESIC Dues (₹)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                textStyle = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp)
                             )
                         }
                     }
@@ -496,7 +496,7 @@ fun SmallBusinessAuditSuiteScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(if (unidentifiedCount > 0) AmberWarning else EnterpriseTeal600)
                         )
                     ) {
@@ -513,7 +513,7 @@ fun SmallBusinessAuditSuiteScreen(
                                     )
                                     Text(
                                         text = "Audits every entry. Ambiguous items require client clarification.",
-                                        style = TextStyle(fontSize = 10.sp, color = Slate600)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                                     )
                                 }
                                 StatutoryBadge(
@@ -531,7 +531,7 @@ fun SmallBusinessAuditSuiteScreen(
                                         if (isSystemInDarkTheme()) AmberWarning.copy(alpha = 0.12f) else AmberWarningBg
                                     } else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = androidx.compose.foundation.BorderStroke(
-                                        0.5.dp,
+                                        1.dp,
                                         if (entry.status == AuditEntryStatus.UNIDENTIFIED) AmberWarning.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
                                     ),
                                     modifier = Modifier
@@ -551,13 +551,13 @@ fun SmallBusinessAuditSuiteScreen(
                                                 )
                                                 Text(
                                                     text = "${entry.date} • ${if (entry.isDebit) "Debit (Expense)" else "Credit (Receipt)"} • ${entry.initialCategory}",
-                                                    style = TextStyle(fontSize = 10.sp, color = Slate600)
+                                                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                                                 )
                                             }
                                             Text(
                                                 text = "${if (entry.isDebit) "-" else "+"}₹${"%,d".format(entry.amountRupees)}",
                                                 style = TextStyle(
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FigureFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp,
                                                     color = if (entry.isDebit) MaterialTheme.colorScheme.onSurface else EmeraldSuccess
@@ -586,7 +586,7 @@ fun SmallBusinessAuditSuiteScreen(
                                             ) {
                                                 Text(
                                                     text = if (entry.status == AuditEntryStatus.UNIDENTIFIED) "Clarify Entry" else "Adjust",
-                                                    style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PureWhite)
+                                                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PureWhite)
                                                 )
                                             }
                                         }
@@ -595,7 +595,7 @@ fun SmallBusinessAuditSuiteScreen(
                                             Spacer(Modifier.height(4.dp))
                                             Text(
                                                 text = "Client Note: \"${entry.clientNote}\"",
-                                                style = TextStyle(fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = Slate600)
+                                                style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = Slate600)
                                             )
                                         }
                                     }
@@ -652,25 +652,25 @@ fun SmallBusinessAuditSuiteScreen(
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Attached Auditor:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                                        Text("$caName (M.No: $caMembership)", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                        Text("Attached Auditor:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                                        Text("$caName (M.No: $caMembership)", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Reconciliation Status:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                                        Text(if (unidentifiedCount == 0) "100% Entries Reconciled" else "$unidentifiedCount Entries Pending Explanation", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (unidentifiedCount == 0) EmeraldSuccess else AmberWarning))
+                                        Text("Reconciliation Status:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                                        Text(if (unidentifiedCount == 0) "100% Entries Reconciled" else "$unidentifiedCount Entries Pending Explanation", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (unidentifiedCount == 0) EmeraldSuccess else AmberWarning))
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Statutory Add-backs (Form 3CD):", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                                        Text("₹${"%,d".format(report.disallowances.totalStatutoryAddbacks)}", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarning))
+                                        Text("Statutory Add-backs (Form 3CD):", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                                        Text("₹${"%,d".format(report.disallowances.totalStatutoryAddbacks)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarning))
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Net Audited Business Income:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                                        Text("₹${"%,d".format(report.effectiveBusinessNetProfit)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                                        Text("Net Audited Business Income:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                                        Text("₹${"%,d".format(report.effectiveBusinessNetProfit)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                                     }
                                 }
                             }
@@ -684,7 +684,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Security, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Review Perfect Audit Report & Sign-Off", style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.sp))
+                                    Text("Review Perfect Audit Report & Sign-Off", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp))
                                 }
                             }
                         }
@@ -697,7 +697,7 @@ fun SmallBusinessAuditSuiteScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -726,7 +726,7 @@ fun SmallBusinessAuditSuiteScreen(
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Copy CA Pack", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                        Text("Copy CA Pack", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                     }
                                 }
                             }
@@ -749,7 +749,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 Text(
                                     text = report.caHandoverDossierMarkdown,
                                     style = TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FigureFontFamily,
                                         fontSize = 11.sp,
                                         lineHeight = 16.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -766,7 +766,7 @@ fun SmallBusinessAuditSuiteScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            width = 0.5.dp,
+                            width = 1.dp,
                             brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                         )
                     ) {
@@ -801,7 +801,7 @@ fun SmallBusinessAuditSuiteScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Opt Out of New Regime into Old Regime:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                    Text("Requires electronic submission of Form 10-IEA", style = TextStyle(fontSize = 10.sp, color = Slate600))
+                                    Text("Requires electronic submission of Form 10-IEA", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600))
                                 }
                                 Switch(
                                     checked = chosenRegimeIsOld,
@@ -819,7 +819,7 @@ fun SmallBusinessAuditSuiteScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text("1-Time Lifetime Lock-In Check:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                        Text("Have you ever switched back to New Regime previously?", style = TextStyle(fontSize = 10.sp, color = CrimsonDanger))
+                                        Text("Have you ever switched back to New Regime previously?", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = CrimsonDanger))
                                     }
                                     Switch(
                                         checked = hasOptedBackInLifetimeBefore,
@@ -860,7 +860,7 @@ fun SmallBusinessAuditSuiteScreen(
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Copy Form 10-IEA CBDT JSON Payload", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                                            Text("Copy Form 10-IEA CBDT JSON Payload", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                                         }
                                     }
                                 }
@@ -886,7 +886,7 @@ fun SmallBusinessAuditSuiteScreen(
             )
             Text(
                 text = "${entry.particulars} • ₹${"%,d".format(entry.amountRupees)}",
-                style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Slate600)
+                style = TextStyle(fontFamily = FigureFontFamily, fontSize = 12.sp, color = Slate600)
             )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -897,7 +897,7 @@ fun SmallBusinessAuditSuiteScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
                 maxLines = 3,
-                textStyle = TextStyle(fontSize = 12.sp)
+                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp)
             )
             Spacer(Modifier.height(14.dp))
             Text("Select Classification & Statutory Treatment:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
@@ -988,42 +988,42 @@ fun SmallBusinessAuditSuiteScreen(
                     Icon(Icons.Default.Close, contentDescription = "Close")
                 }
             }
-            Text("Taxpayer PAN: $pan • Assessment Year 2026-27", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate600))
+            Text("Taxpayer PAN: $pan • Assessment Year 2026-27", style = TextStyle(fontFamily = FigureFontFamily, fontSize = 11.sp, color = Slate600))
             Spacer(Modifier.height(12.dp))
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("1. AUDITOR PARTICULARS & CERTIFICATION", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
-                    Text("Chartered Accountant: $caName", style = TextStyle(fontSize = 11.sp))
-                    Text("ICAI Membership No.: $caMembership", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
-                    Text("Audit Engagement: Section 44AB / Form 3CD & 3CB", style = TextStyle(fontSize = 11.sp))
+                    Text("Chartered Accountant: $caName", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
+                    Text("ICAI Membership No.: $caMembership", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                    Text("Audit Engagement: Section 44AB / Form 3CD & 3CB", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
 
                     Text("2. FINANCIAL PARTICULARS & FORM 3CD SUMMARY", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Gross Turnover / Receipts:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                        Text("₹${"%,d".format(input.totalTurnoverRupees)}", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                        Text("Gross Turnover / Receipts:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                        Text("₹${"%,d".format(input.totalTurnoverRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Reported Net Profit:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                        Text("₹${"%,d".format(input.declaredNetProfitRupees)}", style = TextStyle(fontSize = 11.sp))
+                        Text("Reported Net Profit:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                        Text("₹${"%,d".format(input.declaredNetProfitRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Sec 40A(3) Cash >₹10k Add-back:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                        Text("₹${"%,d".format(report.disallowances.section40A3CashExpenseAddback)}", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarning))
+                        Text("Sec 40A(3) Cash >₹10k Add-back:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                        Text("₹${"%,d".format(report.disallowances.section40A3CashExpenseAddback)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarning))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Sec 43B(h) MSME Delay Add-back:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                        Text("₹${"%,d".format(report.disallowances.section43BhMsmeAddback)}", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CrimsonDanger))
+                        Text("Sec 43B(h) MSME Delay Add-back:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                        Text("₹${"%,d".format(report.disallowances.section43BhMsmeAddback)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CrimsonDanger))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Final Audited Taxable Business Income:", style = TextStyle(fontSize = 11.sp, color = Slate600))
-                        Text("₹${"%,d".format(report.effectiveBusinessNetProfit)}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
+                        Text("Final Audited Taxable Business Income:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
+                        Text("₹${"%,d".format(report.effectiveBusinessNetProfit)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldSuccess))
                     }
                 }
             }
@@ -1031,7 +1031,7 @@ fun SmallBusinessAuditSuiteScreen(
             Spacer(Modifier.height(12.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = if (isSystemInDarkTheme()) EnterpriseTeal900.copy(alpha = 0.3f) else EnterpriseTeal50),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600))
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
@@ -1040,7 +1040,7 @@ fun SmallBusinessAuditSuiteScreen(
                     )
                     Text(
                         text = "This report has been reconciled for user and CA review. As per security rules, no return or audit form will be submitted to the ITD portal without explicit final authorization.",
-                        style = TextStyle(fontSize = 10.sp, color = Slate600)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                     )
                 }
             }

@@ -87,10 +87,10 @@ fun SahajFilingExperienceView(
 
         // 1-TAP IN-APP ITD PORTAL SYNC CARD
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = ZeroTaxCardShape,
             color = if (isSahajDark) Slate850 else PureWhite,
-            border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isSahajDark) Slate700 else Slate300),
-            shadowElevation = 1.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSahajDark) Slate700 else Slate300),
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenPortalSync() }
@@ -124,7 +124,7 @@ fun SahajFilingExperienceView(
                     Column {
                         Text(
                             "Sync Income Tax Portal",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSahajDark) PureWhite else Slate900
@@ -132,7 +132,7 @@ fun SahajFilingExperienceView(
                         )
                         Text(
                             "Auto-pull Form 26AS, AIS/TIS & prefill salary",
-                            style = TextStyle(
+                            style = TextStyle(fontFamily = InterFontFamily,
                                 color = Slate500,
                                 fontSize = 11.sp
                             )
@@ -145,7 +145,7 @@ fun SahajFilingExperienceView(
                 ) {
                     Text(
                         text = "1-Tap Sync",
-                        style = TextStyle(
+                        style = TextStyle(fontFamily = InterFontFamily,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = ForestGreenPrimary
@@ -212,13 +212,13 @@ fun SahajFilingExperienceView(
         // HERO OUTCOME CARD: Clean, Plain-Language Result
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = ZeroTaxCardShape,
             color = if (refundDue > 0) SageMintPill else PureWhite,
             border = androidx.compose.foundation.BorderStroke(
-                0.5.dp,
+                1.dp,
                 if (refundDue > 0) SageMintBorder else if (isSahajDark) Slate700 else Slate300
             ),
-            shadowElevation = 1.dp
+            shadowElevation = 0.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(
@@ -367,7 +367,7 @@ fun SahajFilingExperienceView(
             ) {
                 // New Regime Card (Winning)
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = ZeroTaxCardShape,
                     color = SageMintPill,
                     border = androidx.compose.foundation.BorderStroke(1.dp, SageMintBorder),
                     modifier = Modifier
@@ -401,9 +401,9 @@ fun SahajFilingExperienceView(
 
                 // Old Regime Card
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = ZeroTaxCardShape,
                     color = if (isSahajDark) Slate800 else CanvasWarm,
-                    border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isSahajDark) Slate700 else Slate300),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (isSahajDark) Slate700 else Slate300),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -491,10 +491,10 @@ fun SahajFilingExperienceView(
             Spacer(Modifier.height(10.dp))
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = ZeroTaxCardShape,
                 color = if (isSahajDark) Slate800 else PureWhite,
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, if (isSahajDark) Slate700 else Slate300),
-                shadowElevation = 1.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isSahajDark) Slate700 else Slate300),
+                shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -529,7 +529,7 @@ fun SahajFilingExperienceView(
         if (taxPayable > 0) {
             Button(
                 onClick = onOpenTaxPaymentHub,
-                shape = RoundedCornerShape(8.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = AmberWarning),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {

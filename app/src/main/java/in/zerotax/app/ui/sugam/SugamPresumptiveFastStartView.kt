@@ -138,7 +138,7 @@ fun SugamPresumptiveFastStartView(
         // FAST-START HERO CARD: 2-Minute ITR-4 SUGAM Presumptive Deck
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxCardShape,
             colors = CardDefaults.cardColors(containerColor = getTealHighlightBg()),
             border = CardDefaults.outlinedCardBorder().copy(
                 width = 1.5.dp,
@@ -317,7 +317,7 @@ fun SugamPresumptiveFastStartView(
         if (estimatedTax > 0) {
             Button(
                 onClick = onOpenTaxPaymentHub,
-                shape = RoundedCornerShape(8.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = AmberWarning),
                 modifier = Modifier.fillMaxWidth().height(46.dp)
             ) {

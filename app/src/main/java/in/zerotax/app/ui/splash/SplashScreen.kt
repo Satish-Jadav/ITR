@@ -279,7 +279,7 @@ fun SplashScreen(
                 Text(
                     text = "ASSESSMENT YEAR 2026-27",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FigureFontFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isDark) EnterpriseTeal500 else EnterpriseTeal800,
@@ -332,7 +332,7 @@ fun SplashScreen(
                 Text(
                     text = verificationStages.getOrElse(currentIdx) { "" },
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FigureFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Normal,
                         color = if (currentIdx == verificationStages.lastIndex) EmeraldSuccess else (if (isDark) Slate400 else Slate600)
@@ -345,7 +345,7 @@ fun SplashScreen(
         // Reassuring privacy footnote
         Text(
             text = "E2EE Cloud Vault • Private & Secure • Cloud Sync",
-            style = TextStyle(
+            style = TextStyle(fontFamily = InterFontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (isDark) Slate500 else Slate500

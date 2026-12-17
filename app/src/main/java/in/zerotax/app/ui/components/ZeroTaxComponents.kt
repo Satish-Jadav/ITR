@@ -3,6 +3,10 @@ package `in`.zerotax.app.ui.components
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,19 +89,15 @@ fun ZeroTaxBrandLogo(
                 // Shield background fill with sovereign teal gradient
                 drawPath(
                     path = shieldPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(EnterpriseTeal700, EnterpriseTeal900)
-                    )
+                    color = ForestGreenPrimary
                 )
 
                 // Shield outer border outline
                 drawPath(
                     path = shieldPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(EnterpriseTeal400, EnterpriseTeal600)
-                    ),
+                    color = ForestGreenDark,
                     style = Stroke(
-                        width = w * 0.065f,
+                        width = w * 0.04f,
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round
                     )
@@ -110,8 +110,8 @@ fun ZeroTaxBrandLogo(
                 style = TextStyle(
                     color = Color.White,
                     fontSize = (size.value * 0.48f).sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = InterFontFamily,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 ),
                 modifier = Modifier.padding(bottom = size * 0.04f)
@@ -133,7 +133,7 @@ fun ZeroTaxBrandLogo(
                         text = "Tax",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            color = EnterpriseTeal600,
+                            color = ForestGreenPrimary,
                             letterSpacing = (-0.5).sp
                         )
                     )
@@ -161,48 +161,48 @@ enum class BadgeTone {
     STATUTORY
 }
 
+/**
+ * Status pill from the Figma kit: 8 pt corners, 10 sp semibold label, tinted
+ * fill and no border (mint = verified, amber = review needed, rose =
+ * discrepancy). Status is always written in words, so the dot is off by default.
+ */
 @Composable
 fun StatutoryBadge(
     text: String,
     tone: BadgeTone = BadgeTone.NEUTRAL,
-    showIndicatorDot: Boolean = true,
+    showIndicatorDot: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
-    val (bgColor, textColor, borderColor) = when (tone) {
-        BadgeTone.SUCCESS -> Triple(
-            if (isDark) EmeraldSuccessBgDark else EmeraldSuccessBg,
-            if (isDark) EnterpriseTeal300 else EmeraldSuccess,
-            EmeraldSuccess.copy(alpha = 0.35f)
+    val (bgColor, textColor) = when (tone) {
+        BadgeTone.SUCCESS -> Pair(
+            if (isDark) EmeraldSuccessBgDark else SageMintPill,
+            if (isDark) SageMintLight else ForestGreenPrimary
         )
-        BadgeTone.WARNING -> Triple(
-            if (isDark) AmberWarningBgDark else AmberWarningBg,
-            if (isDark) AmberWarningDark else AmberWarning,
-            AmberWarning.copy(alpha = 0.35f)
+        BadgeTone.WARNING -> Pair(
+            if (isDark) AmberWarningBgDark else AmberPillBg,
+            if (isDark) AmberWarningDark else AmberPillText
         )
-        BadgeTone.DANGER  -> Triple(
-            if (isDark) CrimsonDangerBgDark else CrimsonDangerBg,
-            if (isDark) CrimsonDangerDark else CrimsonDanger,
-            CrimsonDanger.copy(alpha = 0.35f)
+        BadgeTone.DANGER -> Pair(
+            if (isDark) CrimsonDangerBgDark else RosePillBg,
+            if (isDark) CrimsonDangerDark else RosePillText
         )
-        BadgeTone.STATUTORY -> Triple(
+        BadgeTone.STATUTORY -> Pair(
             if (isDark) IndigoStatutoryBgDark else IndigoStatutoryBg,
-            if (isDark) IndigoStatutoryDark else IndigoStatutory,
-            IndigoStatutory.copy(alpha = 0.35f)
+            if (isDark) IndigoStatutoryDark else IndigoStatutory
         )
-        BadgeTone.NEUTRAL -> Triple(
-            if (isDark) Slate850 else Slate100,
-            if (isDark) Slate300 else Slate700,
-            if (isDark) Slate700 else Slate300
+        BadgeTone.NEUTRAL -> Pair(
+            if (isDark) Slate800 else CanvasWarm,
+            if (isDark) Slate300 else Slate700
         )
     }
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .heightIn(min = 22.dp)
+            .clip(ZeroTaxPillShape)
             .background(bgColor)
-            .border(0.75.dp, borderColor, RoundedCornerShape(50))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -212,7 +212,7 @@ fun StatutoryBadge(
             if (showIndicatorDot && tone != BadgeTone.NEUTRAL) {
                 Box(
                     modifier = Modifier
-                        .size(4.5.dp)
+                        .size(5.dp)
                         .clip(CircleShape)
                         .background(textColor)
                 )
@@ -222,11 +222,8 @@ fun StatutoryBadge(
                 color = textColor,
                 maxLines = 1,
                 softWrap = false,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.25.sp
-                )
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall
             )
         }
     }
@@ -287,8 +284,9 @@ fun EnterpriseTopHeader(
                 Text(
                     text = "ZeroTax",
                     style = TextStyle(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = InterFontFamily,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isTopDark) PureWhite else Slate900,
                         letterSpacing = (-0.3).sp
                     )
@@ -297,14 +295,15 @@ fun EnterpriseTopHeader(
 
             // Middle: AY 2026-27 pill tag
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = ZeroTaxPillShape,
                 color = if (isTopDark) Slate800 else SageMintPill
             ) {
                 Text(
                     text = "AY $assessmentYear",
                     style = TextStyle(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = InterFontFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isTopDark) SageMintLight else ForestGreenPrimary
                     ),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -329,15 +328,16 @@ fun EnterpriseTopHeader(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(if (isTopDark) Slate800 else Slate900)
+                        .background(if (isTopDark) Slate700 else Slate800)
                         .clickable { onSignOut?.invoke() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = initials,
                         style = TextStyle(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = PureWhite
                         )
                     )
@@ -358,15 +358,13 @@ fun WhatsAppEndToEndEncryptionBanner(
     customText: String? = null
 ) {
     val isDark = isSystemInDarkTheme()
-    val bg = if (isDark) Color(0xFF232014) else Color(0xFFFEF9C3)
-    val border = if (isDark) Color(0xFF713F12).copy(alpha = 0.7f) else Color(0xFFFDE047)
-    val textCol = if (isDark) Color(0xFFFDE68A) else Color(0xFF713F12)
-    val iconCol = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val bg = if (isDark) EmeraldSuccessBgDark else SageMintPill
+    val textCol = if (isDark) SageMintLight else ForestGreenPrimary
+    val iconCol = textCol
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = ZeroTaxInnerShape,
         color = bg,
-        border = androidx.compose.foundation.BorderStroke(0.75.dp, border),
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
@@ -386,6 +384,7 @@ fun WhatsAppEndToEndEncryptionBanner(
             Text(
                 text = customText ?: "Your tax return and financial data are end-to-end encrypted. No one outside of this device, not even ZeroTax, can read them. Tap to verify.",
                 style = TextStyle(
+                    fontFamily = InterFontFamily,
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = textCol,
@@ -404,6 +403,11 @@ data class DiscreteStepInfo(
     val labelText: String
 )
 
+/**
+ * Four-stage filing stepper from the kit ("Stepper · Filing stages"):
+ * 28 pt numbered circles, done stages show a tick on brand green, the current
+ * stage is brand green with its label in brand, later stages are grey.
+ */
 @Composable
 fun DiscreteStatutoryStepper(
     currentTap: OnboardingTap,
@@ -417,89 +421,101 @@ fun DiscreteStatutoryStepper(
         DiscreteStepInfo(OnboardingTap.Tap3NudgeCards, "3", "Audit"),
         DiscreteStepInfo(OnboardingTap.Tap4RegimeShowdown, "4", "File")
     )
+    val idleCircle = if (isDark) Slate800 else Slate200
+    val idleText = if (isDark) Slate400 else Slate600
+    val idleLine = if (isDark) Slate700 else Slate300
+    val activeColor = if (isDark) SageMintLight else ForestGreenPrimary
+    val activeOn = if (isDark) Slate950 else PureWhite
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            steps.forEachIndexed { index, item ->
-                val isCurrent = item.tap == currentTap
-                val isCompleted = item.tap.ordinal < currentTap.ordinal
+        steps.forEachIndexed { index, item ->
+            val isCurrent = item.tap == currentTap
+            val isCompleted = item.tap.ordinal < currentTap.ordinal
+            val stateLabel = when {
+                isCompleted -> "done"
+                isCurrent -> "current step"
+                else -> "not started"
+            }
 
-                val circleBg = when {
-                    isCurrent || isCompleted -> ForestGreenPrimary
-                    else -> if (isDark) Slate800 else Color(0xFFE5EAE7)
-                }
-                val textColor = when {
-                    isCurrent || isCompleted -> PureWhite
-                    else -> if (isDark) Slate400 else Slate600
-                }
-
-                // Step Circle + Label
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { onStepClick(item.tap) }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(64.dp)
+                    .clip(ZeroTaxPillShape)
+                    .clickable(onClickLabel = "${item.labelText}, $stateLabel") { onStepClick(item.tap) }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(if (isCurrent || isCompleted) activeColor else idleCircle),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(circleBg),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    if (isCompleted) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = activeOn,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    } else {
                         Text(
-                            text = if (isCompleted) "✓" else item.stepNumber,
-                            style = TextStyle(
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textColor
+                            text = item.stepNumber,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isCurrent) activeOn else idleText
                             )
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = item.labelText,
-                        style = TextStyle(
-                            fontSize = 11.sp,
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isCurrent) (if (isDark) PureWhite else ForestGreenPrimary) else (if (isDark) Slate400 else Slate600)
-                        )
-                    )
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = item.labelText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isCurrent || isCompleted) activeColor else idleText
+                    )
+                )
+            }
 
-                // Connecting Line between steps
-                if (index < steps.size - 1) {
-                    val lineCompleted = item.tap.ordinal < currentTap.ordinal
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(2.dp)
-                            .padding(horizontal = 4.dp)
-                            .offset(y = (-8).dp)
-                            .background(if (lineCompleted) ForestGreenPrimary else (if (isDark) Slate700 else Slate300))
-                    )
-                }
+            if (index < steps.size - 1) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 13.dp)
+                        .height(2.dp)
+                        .background(if (isCompleted) activeColor else idleLine)
+                )
             }
         }
     }
 }
 
+/**
+ * PAN field with the kit's validation states (Empty, Focused, Verifying,
+ * Verified, Invalid). The state shows as a pill at the trailing edge and as
+ * the border colour, and is always spelled out in words.
+ */
 @Composable
 fun SmartIndividualPanField(
     panValue: String,
     onPanChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
-    isReadOnly: Boolean = false
+    isReadOnly: Boolean = false,
+    isVerifying: Boolean = false
 ) {
+    val isDark = isSystemInDarkTheme()
     val decoded = remember(panValue) { PanEntityDecoder.decode(panValue) }
     val dynamicKeyboardType = if (panValue.length in 5..8) KeyboardType.NumberPassword else KeyboardType.Ascii
     val isComplete = panValue.length == 10
     val isNonPersonal = panValue.length >= 4 && !decoded.entityType.isSupportedInPersonalSuite
+    val isInvalid = isNonPersonal || (isComplete && !decoded.isValidFormat)
+    val isVerified = isComplete && decoded.isValidFormat && !isNonPersonal && !isVerifying
 
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -512,16 +528,43 @@ fun SmartIndividualPanField(
                 }
             },
             readOnly = isReadOnly,
-            label = { Text("Permanent Account Number (PAN)", style = MaterialTheme.typography.bodyMedium) },
-            placeholder = { Text("ABCDE1234F", style = TextStyle(fontFamily = FontFamily.Monospace, color = Slate400)) },
+            label = {
+                Text(
+                    "Permanent Account Number (PAN)",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium)
+                )
+            },
+            placeholder = {
+                Text(
+                    "ABCDE1234F",
+                    style = TextStyle(fontFamily = FigureFontFamily, fontSize = 16.sp, letterSpacing = 1.5.sp, color = Slate400)
+                )
+            },
             trailingIcon = {
-                if (isComplete && decoded.isValidFormat) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = EmeraldSuccess,
-                        modifier = Modifier.padding(end = 8.dp).size(20.dp)
+                when {
+                    isVerifying && isComplete -> Row(
+                        modifier = Modifier.padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = ForestGreenPrimary
+                        )
+                        StatutoryBadge(text = "VERIFYING", tone = BadgeTone.NEUTRAL)
+                    }
+                    isVerified -> StatutoryBadge(
+                        text = "✓ VALID",
+                        tone = BadgeTone.SUCCESS,
+                        modifier = Modifier.padding(end = 10.dp)
                     )
+                    isInvalid -> StatutoryBadge(
+                        text = "INVALID",
+                        tone = BadgeTone.DANGER,
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
+                    else -> {}
                 }
             },
             supportingText = {
@@ -532,34 +575,38 @@ fun SmartIndividualPanField(
                     if (isNonPersonal) {
                         Text(
                             "${decoded.entityType.title} detected (Personal suite is for 'P' or 'H')",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
+                            color = if (isDark) CrimsonDangerDark else RosePillText,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     } else if (panValue.length >= 5) {
                         Text(
                             "Entity: ${decoded.entityType.title} • Surname Initial: '${decoded.surnameInitial}'",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Slate600
+                            color = Slate600,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     } else {
                         Text(
-                            "Alphanumeric structure: 5 letters, 4 digits, 1 letter",
+                            "5 letters, 4 digits, 1 letter",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Slate500
+                            color = Slate600,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                     Text(
                         "${panValue.length}/10",
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Slate500)
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", color = Slate600)
                     )
                 }
             },
-            isError = isNonPersonal,
+            isError = isInvalid,
             textStyle = TextStyle(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FigureFontFamily,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.sp
+                letterSpacing = 1.5.sp,
+                color = MaterialTheme.colorScheme.onSurface
             ),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Characters,
@@ -567,26 +614,31 @@ fun SmartIndividualPanField(
                 keyboardType = dynamicKeyboardType,
                 imeAction = ImeAction.Done
             ),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxInnerShape,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = PureWhite,
-                unfocusedContainerColor = PureWhite,
-                focusedBorderColor = ForestGreenPrimary,
-                unfocusedBorderColor = Slate300,
-                focusedLabelColor = ForestGreenPrimary
+                focusedContainerColor = if (isDark) Slate850 else PureWhite,
+                unfocusedContainerColor = if (isDark) Slate850 else PureWhite,
+                disabledContainerColor = if (isDark) Slate800 else CanvasWarm,
+                focusedBorderColor = if (isVerified) ForestGreenPrimary else if (isDark) SageMintLight else ForestGreenPrimary,
+                unfocusedBorderColor = if (isVerified) ForestGreenPrimary else zeroTaxCardBorderColor(),
+                errorBorderColor = if (isDark) CrimsonDangerDark else RosePillText,
+                errorLabelColor = if (isDark) CrimsonDangerDark else RosePillText,
+                focusedLabelColor = if (isDark) SageMintLight else ForestGreenPrimary,
+                unfocusedLabelColor = Slate600,
+                cursorColor = ForestGreenPrimary
             ),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Real-time Entity & Eligibility Status Badges
+        // Real-time entity and eligibility pills
         if (panValue.length >= 4) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 when (decoded.entityType) {
                     PanEntityType.INDIVIDUAL -> {
@@ -626,9 +678,9 @@ fun SmartIndividualPanField(
 }
 
 /**
- * Visual selector for Taxpayer Age Bracket and Citizen Category,
- * dynamically updating the statutory basic exemption limits (₹2.5L / ₹3.0L / ₹5.0L) under Old Regime
- * and unlocking Section 80TTB interest deductions for Senior Citizens.
+ * Age bracket selector as a segmented control (kit: AgeSelector, 44dp).
+ * Updates the old-regime basic exemption limit (₹2.5L / ₹3.0L / ₹5.0L)
+ * and unlocks Section 80TTB for senior citizens.
  */
 @Composable
 fun CitizenCategoryAgeSelector(
@@ -636,159 +688,110 @@ fun CitizenCategoryAgeSelector(
     onCategoryChanged: (CitizenCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(
-            width = 1.dp,
-            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+    val isDark = isSystemInDarkTheme()
+    val brand = if (isDark) SageMintLight else ForestGreenPrimary
+
+    ZeroTaxCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Age category",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            val exemptionText = when (selectedCategory) {
+                CitizenCategory.REGULAR_BELOW_60 -> "₹2.5L basic limit"
+                CitizenCategory.SENIOR_60_TO_79 -> "₹3.0L basic limit"
+                CitizenCategory.SUPER_SENIOR_80_PLUS -> "₹5.0L basic limit"
+            }
+            StatutoryBadge(
+                text = exemptionText,
+                tone = if (selectedCategory == CitizenCategory.REGULAR_BELOW_60) BadgeTone.NEUTRAL else BadgeTone.SUCCESS
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        val segments = listOf(
+            Triple(CitizenCategory.REGULAR_BELOW_60, "General", "Below 60"),
+            Triple(CitizenCategory.SENIOR_60_TO_79, "Senior", "60 to 79"),
+            Triple(CitizenCategory.SUPER_SENIOR_80_PLUS, "Super senior", "80 and above")
         )
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ZeroTaxDimens.SegmentHeight)
+                .clip(ZeroTaxInnerShape)
+                .background(zeroTaxInnerTileColor())
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            segments.forEach { (cat, label, ageLabel) ->
+                val isSelected = selectedCategory == cat
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) (if (isDark) Slate700 else PureWhite) else Color.Transparent)
+                        .then(
+                            if (isSelected) Modifier.border(1.dp, zeroTaxCardBorderColor(), RoundedCornerShape(8.dp))
+                            else Modifier
+                        )
+                        .clickable(onClickLabel = "Select $label, age $ageLabel") { onCategoryChanged(cat) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                        ),
+                        color = if (isSelected) brand else Slate600,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        val ageCaption = when (selectedCategory) {
+            CitizenCategory.REGULAR_BELOW_60 -> "Below 60 years. Basic exemption ₹2,50,000 under the old regime."
+            CitizenCategory.SENIOR_60_TO_79 -> "60 to 79 years. Basic exemption ₹3,00,000 under the old regime."
+            CitizenCategory.SUPER_SENIOR_80_PLUS -> "80 years and above. Basic exemption ₹5,00,000 under the old regime."
+        }
+        Text(
+            text = ageCaption,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (selectedCategory != CitizenCategory.REGULAR_BELOW_60) {
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ZeroTaxInnerShape)
+                    .background(if (isDark) EmeraldSuccessBgDark else SageMintPill)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = brand,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Age Category & Basic Exemption",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    text = "Enhanced Section 80D limit (₹50,000) & Section 80TTB interest deduction (up to ₹50,000) auto-applied.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = brand
                 )
-                val exemptionText = when (selectedCategory) {
-                    CitizenCategory.REGULAR_BELOW_60 -> "₹2.5L Basic Limit"
-                    CitizenCategory.SENIOR_60_TO_79 -> "₹3.0L Basic Limit"
-                    CitizenCategory.SUPER_SENIOR_80_PLUS -> "₹5.0L Basic Limit"
-                }
-                StatutoryBadge(
-                    text = exemptionText,
-                    tone = if (selectedCategory == CitizenCategory.REGULAR_BELOW_60) BadgeTone.NEUTRAL else BadgeTone.SUCCESS
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Row 1: First two cards side by side (generous 50% width each with equal height)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val topTwo = listOf(
-                    Triple(CitizenCategory.REGULAR_BELOW_60, "< 60 Yrs", "Normal Citizen"),
-                    Triple(CitizenCategory.SENIOR_60_TO_79, "60-79 Yrs", "Senior Citizen")
-                )
-                topTwo.forEach { (cat, ageLabel, roleLabel) ->
-                    val isSelected = selectedCategory == cat
-                    Card(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable { onCategoryChanged(cat) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                        ),
-                        border = if (isSelected) {
-                            CardDefaults.outlinedCardBorder().copy(width = 1.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary))
-                        } else CardDefaults.outlinedCardBorder().copy(width = 0.75.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 10.dp, horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = roleLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = ageLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Row 2: Third card at bottom (wrapped full-width so it is completely uncluttered and spacious)
-            val isSuperSeniorSelected = selectedCategory == CitizenCategory.SUPER_SENIOR_80_PLUS
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onCategoryChanged(CitizenCategory.SUPER_SENIOR_80_PLUS) },
-                shape = RoundedCornerShape(10.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSuperSeniorSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                ),
-                border = if (isSuperSeniorSelected) {
-                    CardDefaults.outlinedCardBorder().copy(width = 1.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary))
-                } else CardDefaults.outlinedCardBorder().copy(width = 0.75.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp, horizontal = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Super Senior Citizen",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isSuperSeniorSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSuperSeniorSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "80+ Years • Enhanced ₹5,00,000 Basic Exemption Limit",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                    }
-                    if (isSuperSeniorSelected) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-            if (selectedCategory != CitizenCategory.REGULAR_BELOW_60) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = EmeraldSuccess,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "Enhanced Section 80D limit (₹50,000) & Section 80TTB interest deduction (up to ₹50,000) auto-applied.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmeraldSuccess
-                    )
-                }
             }
         }
     }
@@ -803,10 +806,12 @@ fun EnterpriseLedgerRow(
     isHighlighted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
+            .heightIn(min = 36.dp)
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -817,19 +822,23 @@ fun EnterpriseLedgerRow(
             Text(
                 text = label,
                 style = if (isHighlighted) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                        else MaterialTheme.typography.bodyMedium
+                        else MaterialTheme.typography.bodyMedium,
+                color = if (isHighlighted) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false)
             )
             if (statutoryRef != null) {
                 Spacer(Modifier.width(6.dp))
                 StatutoryBadge(text = statutoryRef, tone = BadgeTone.NEUTRAL)
             }
         }
+        Spacer(Modifier.width(8.dp))
         Text(
             text = (if (isDeduction && amount > 0) "- " else "") + Rupee(amount).toString(),
-            style = if (isHighlighted) MonospaceFigureLargeStyle.copy(fontSize = 15.sp)
-                    else MonospaceFigureStyle.copy(fontSize = 13.sp),
-            color = if (isHighlighted) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+            style = if (isHighlighted) MonospaceFigureLargeStyle.copy(fontSize = 16.sp)
+                    else MonospaceFigureStyle,
+            color = if (isHighlighted) (if (isDark) SageMintLight else ForestGreenPrimary)
+                    else MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -879,9 +888,8 @@ fun Section270AStatutoryOverrideDialog(
         )
         Spacer(Modifier.height(12.dp))
         Card(
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = CrimsonDangerBg),
-            border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(CrimsonDanger.copy(alpha = 0.4f)))
+            shape = ZeroTaxInnerShape,
+            colors = CardDefaults.cardColors(containerColor = CrimsonDangerBg)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
@@ -923,19 +931,19 @@ fun Section270AStatutoryOverrideDialog(
         ) {
             OutlinedButton(
                 onClick = onCancelAndRestoreVerifiedValue,
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.weight(1f).height(46.dp)
+                shape = ZeroTaxButtonShape,
+                modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("Retain Verified", style = MaterialTheme.typography.labelMedium)
+                Text("Retain Verified", style = MaterialTheme.typography.labelLarge)
             }
             Button(
                 enabled = declarationChecked,
                 onClick = { onConfirmOverrideWithAuditLog("USER_DOCUMENTED_OVERRIDE_SEC_140") },
-                shape = RoundedCornerShape(8.dp),
+                shape = ZeroTaxButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = CrimsonDanger),
-                modifier = Modifier.weight(1.2f).height(46.dp)
+                modifier = Modifier.weight(1.2f).height(48.dp)
             ) {
-                Text("Log Reason & Override", style = MaterialTheme.typography.labelMedium)
+                Text("Log Reason & Override", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -956,149 +964,132 @@ fun RegimeComparisonInstitutionalCard(
     val taxDelta = oldRegimeTax - newRegimeTax
     val isNewBetter = taxDelta >= 0
     val isDark = isSystemInDarkTheme()
+    val brand = if (isDark) SageMintLight else ForestGreenPrimary
+    val selectedTile = if (isDark) EmeraldSuccessBgDark else SageMintPill
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+    ZeroTaxCard(
+        modifier = modifier.animateContentSize(
+            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
+        )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Regime comparison",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "SEC 115BAC · AY 2026-27",
+                    style = SectionCodeStyle,
+                    color = Slate600
+                )
+            }
+            StatutoryBadge(
+                text = if (isNewBetter) "New regime best" else "Old regime best",
+                tone = BadgeTone.SUCCESS
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        @Composable
+        fun RegimeTile(
+            tileModifier: Modifier,
+            label: String,
+            tax: Long,
+            caption: String,
+            isRecommended: Boolean,
+            animLabel: String
+        ) {
+            Column(
+                modifier = tileModifier
+                    .clip(ZeroTaxInnerShape)
+                    .background(if (isRecommended) selectedTile else zeroTaxInnerTileColor())
+                    .then(
+                        if (isRecommended) Modifier.border(1.dp, brand, ZeroTaxInnerShape) else Modifier
+                    )
+                    .padding(12.dp)
             ) {
                 Text(
-                    text = "Regime Comparison (AY 2026-27)",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isRecommended) brand else Slate600
                 )
-                StatutoryBadge(
-                    text = if (isNewBetter) "New Regime Best" else "Old Regime Best",
-                    tone = BadgeTone.SUCCESS
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Two-column side by side
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Spacer(Modifier.height(4.dp))
+                AnimatedContent(
+                    targetState = tax,
+                    transitionSpec = {
+                        (slideInVertically(tween(300)) { it / 2 } + fadeIn(tween(250)))
+                            .togetherWith(slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(150)))
+                    },
+                    label = animLabel
+                ) { value ->
                     Text(
-                        text = "NEW REGIME",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    AnimatedContent(
-                        targetState = newRegimeTax,
-                        transitionSpec = {
-                            (slideInVertically(tween(300)) { it / 2 } + fadeIn(tween(250)))
-                                .togetherWith(slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(150)))
-                        },
-                        label = "NewRegimeTaxAnimated"
-                    ) { tax ->
-                        Text(
-                            text = Rupee(tax).toString(),
-                            style = MonospaceFigureLargeStyle,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Text(
-                        text = if (newRebate87A > 0) "Includes Sec 87A rebate" else "Std Ded: ₹75,000",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = Rupee(value).toString(),
+                        style = TabularCurrencyStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    Text(
-                        text = "OLD REGIME",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    AnimatedContent(
-                        targetState = oldRegimeTax,
-                        transitionSpec = {
-                            (slideInVertically(tween(300)) { it / 2 } + fadeIn(tween(250)))
-                                .togetherWith(slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(150)))
-                        },
-                        label = "OldRegimeTaxAnimated"
-                    ) { tax ->
-                        Text(
-                            text = Rupee(tax).toString(),
-                            style = MonospaceFigureLargeStyle,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Text(
-                        text = "Deductions: ${Rupee(oldDeductions)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Net Benefit Callout
-            val savingsText = if (isNewBetter) {
-                "Selecting New Regime saves ${Rupee(taxDelta)} under AY 2026-27 rules"
-            } else {
-                "Selecting Old Regime saves ${Rupee(-taxDelta)} via itemized deductions"
-            }
-
-            val calloutBg = if (isNewBetter) {
-                if (isDark) EmeraldSuccessBgDark else EmeraldSuccessBg
-            } else {
-                if (isDark) IndigoStatutoryBgDark else IndigoStatutoryBg
-            }
-            val calloutText = if (isNewBetter) {
-                if (isDark) EnterpriseTeal300 else EmeraldSuccess
-            } else {
-                if (isDark) IndigoStatutoryDark else IndigoStatutory
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(calloutBg)
-                    .border(
-                        0.5.dp,
-                        calloutText.copy(alpha = 0.4f),
-                        RoundedCornerShape(8.dp)
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = savingsText,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = calloutText
-                    )
+                    text = caption,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isRecommended) brand else Slate600,
+                    maxLines = 2
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            RegimeTile(
+                tileModifier = Modifier.weight(1f).fillMaxHeight(),
+                label = "Old regime",
+                tax = oldRegimeTax,
+                caption = "Deductions ${Rupee(oldDeductions)}",
+                isRecommended = !isNewBetter,
+                animLabel = "OldRegimeTaxAnimated"
+            )
+            RegimeTile(
+                tileModifier = Modifier.weight(1f).fillMaxHeight(),
+                label = "New regime",
+                tax = newRegimeTax,
+                caption = if (newRebate87A > 0) "Includes Sec 87A rebate" else "Std deduction ₹75,000",
+                isRecommended = isNewBetter,
+                animLabel = "NewRegimeTaxAnimated"
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        val savingsText = if (isNewBetter) {
+            "Choosing the new regime saves ${Rupee(taxDelta)} under AY 2026-27 rules"
+        } else {
+            "Choosing the old regime saves ${Rupee(-taxDelta)} through itemised deductions"
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = brand,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = savingsText,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = brand
+            )
         }
     }
 }
@@ -1132,7 +1123,7 @@ fun ZeroTaxTopAppBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                ZeroTaxBrandLogo(size = 26.dp, showText = false)
+                ZeroTaxBrandLogo(size = 28.dp, showText = false)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(
@@ -1141,8 +1132,8 @@ fun ZeroTaxTopAppBar(
                     ) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             ),
                             maxLines = 1,
@@ -1194,8 +1185,9 @@ fun ZeroTaxTopAppBar(
 }
 
 /**
- * Standardized Primary Button adhering strictly to the Enterprise Teal 600 palette.
- * Enhanced with subtle fintech gradient sheen, 12.dp radius, top highlight border, and tactile depth.
+ * Primary button from the kit: flat forest green, 52dp, 12dp radius.
+ * States: default, pressed (darker green), disabled (Slate100 with muted
+ * label), loading (spinner beside the label, not clickable).
  */
 @Composable
 fun ZeroTaxPrimaryButton(
@@ -1210,43 +1202,37 @@ fun ZeroTaxPrimaryButton(
     trailingIcon: @Composable (() -> Unit)? = null
 ) {
     val isDark = isSystemInDarkTheme()
-    val defaultContainerColor = if (isDark) ButtonPrimaryBgDark else ButtonPrimaryBg
-    val effectiveContainerColor = containerColor ?: defaultContainerColor
-    val effectiveContentColor = contentColor ?: if (isDark) ButtonPrimaryTextDark else ButtonPrimaryText
-    val disabledContainer = if (isDark) Slate800 else Slate200
-    val disabledContent = if (isDark) Slate500 else Slate400
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
-    val buttonBrush = if (enabled && !isLoading) {
-        if (containerColor != null) {
-            Brush.horizontalGradient(listOf(containerColor, containerColor))
-        } else if (isDark) {
-            Brush.horizontalGradient(listOf(EnterpriseTeal500, Color(0xFF14B8A6)))
-        } else {
-            Brush.horizontalGradient(listOf(EnterpriseTeal600, Color(0xFF0D9488)))
-        }
-    } else {
-        Brush.horizontalGradient(listOf(disabledContainer, disabledContainer))
+    val baseContainer = containerColor ?: if (isDark) ButtonPrimaryBgDark else ButtonPrimaryBg
+    val pressedContainer = if (containerColor == null) ForestGreenPressed else baseContainer.copy(alpha = 0.88f)
+    val effectiveContentColor = contentColor ?: if (isDark) ButtonPrimaryTextDark else ButtonPrimaryText
+    val disabledContainer = if (isDark) Slate800 else Slate100
+    val disabledContent = if (isDark) Slate500 else Slate600
+
+    val isInteractive = enabled && !isLoading
+    val targetContainer = when {
+        !enabled -> disabledContainer
+        isPressed -> pressedContainer
+        else -> baseContainer
     }
+    val animatedContainer by animateColorAsState(targetContainer, tween(120), label = "PrimaryButtonContainer")
+    val labelColor = if (enabled) effectiveContentColor else disabledContent
 
     Surface(
+        onClick = onClick,
+        enabled = isInteractive,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled && !isLoading, onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = Color.Transparent,
-        shadowElevation = if (enabled && !isLoading) 3.dp else 0.dp
+            .heightIn(min = ZeroTaxDimens.ButtonHeight),
+        shape = ZeroTaxButtonShape,
+        color = animatedContainer,
+        contentColor = labelColor,
+        interactionSource = interactionSource
     ) {
         Box(
-            modifier = Modifier
-                .background(buttonBrush)
-                .border(
-                    width = 0.75.dp,
-                    color = if (enabled && !isLoading) Color.White.copy(alpha = if (isDark) 0.22f else 0.30f) else Color.Transparent,
-                    shape = RoundedCornerShape(14.dp)
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -1256,23 +1242,23 @@ fun ZeroTaxPrimaryButton(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = effectiveContentColor,
+                        color = labelColor,
                         strokeWidth = 2.dp
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(10.dp))
                 } else if (leadingIcon != null) {
                     leadingIcon()
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
                     text = text,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        color = if (enabled) effectiveContentColor else disabledContent,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.25.sp
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = labelColor
                     )
                 )
                 if (!isLoading && trailingIcon != null) {
@@ -1285,7 +1271,9 @@ fun ZeroTaxPrimaryButton(
 }
 
 /**
- * Standardized Outlined Button with subtle Enterprise Teal borders and responsive touch targets.
+ * Outlined button from the kit: white, hairline border, ink label, 48dp.
+ * States: default, focused (brand border), pressed (canvas fill),
+ * disabled (muted label and border), loading (spinner, not clickable).
  */
 @Composable
 fun ZeroTaxOutlinedButton(
@@ -1300,26 +1288,39 @@ fun ZeroTaxOutlinedButton(
     trailingIcon: @Composable (() -> Unit)? = null
 ) {
     val isDark = isSystemInDarkTheme()
-    val effectiveBorderColor = borderColor ?: if (enabled) {
-        if (isDark) ButtonOutlinedBorderDark else ButtonOutlinedBorder
-    } else {
-        if (isDark) Slate700 else Slate300
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    val brand = if (isDark) SageMintLight else ForestGreenPrimary
+    val restingBorder = borderColor ?: if (isDark) ButtonOutlinedBorderDark else ButtonOutlinedBorder
+    val effectiveBorder = when {
+        !enabled -> if (isDark) Slate800 else Slate200
+        isFocused -> brand
+        else -> restingBorder
     }
     val effectiveContentColor = contentColor ?: if (isDark) ButtonOutlinedTextDark else ButtonOutlinedText
     val disabledContentColor = if (isDark) Slate500 else Slate400
-    val surfaceColor = if (enabled) {
-        if (isDark) Slate800.copy(alpha = 0.45f) else EnterpriseTeal50.copy(alpha = 0.35f)
-    } else Color.Transparent
+    val restingSurface = if (isDark) Slate850 else PureWhite
+    val pressedSurface = if (isDark) Slate800 else CanvasWarm
+    val surfaceColor by animateColorAsState(
+        if (enabled && isPressed) pressedSurface else restingSurface,
+        tween(120),
+        label = "OutlinedButtonSurface"
+    )
+    val labelColor = if (enabled) effectiveContentColor else disabledContentColor
 
     Surface(
+        onClick = onClick,
+        enabled = enabled && !isLoading,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled && !isLoading, onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+            .heightIn(min = ZeroTaxDimens.OutlinedButtonHeight),
+        shape = ZeroTaxButtonShape,
         color = surfaceColor,
-        border = androidx.compose.foundation.BorderStroke(1.25.dp, effectiveBorderColor)
+        contentColor = labelColor,
+        border = BorderStroke(if (isFocused) 2.dp else ZeroTaxDimens.CardBorder, effectiveBorder),
+        interactionSource = interactionSource
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1332,23 +1333,22 @@ fun ZeroTaxOutlinedButton(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = effectiveContentColor,
+                        color = brand,
                         strokeWidth = 2.dp
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(10.dp))
                 } else if (leadingIcon != null) {
                     leadingIcon()
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
                     text = text,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        color = if (enabled) effectiveContentColor else disabledContentColor,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.2.sp
+                        color = labelColor
                     )
                 )
                 if (!isLoading && trailingIcon != null) {
@@ -1361,7 +1361,7 @@ fun ZeroTaxOutlinedButton(
 }
 
 /**
- * Standardized Secondary Button with soft tinted background.
+ * Secondary button from the kit: soft mint fill, brand label, no border.
  */
 @Composable
 fun ZeroTaxSecondaryButton(
@@ -1372,19 +1372,32 @@ fun ZeroTaxSecondaryButton(
     leadingIcon: @Composable (() -> Unit)? = null
 ) {
     val isDark = isSystemInDarkTheme()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val secondaryBg = if (isDark) ButtonSecondaryBgDark else ButtonSecondaryBg
+    val pressedBg = if (isDark) Slate700 else SageMintSubtle
     val secondaryText = if (isDark) ButtonSecondaryTextDark else ButtonSecondaryText
-    val borderColor = if (isDark) EnterpriseTeal700.copy(alpha = 0.7f) else EnterpriseTeal200
+    val bg by animateColorAsState(
+        when {
+            !enabled -> if (isDark) Slate800 else Slate100
+            isPressed -> pressedBg
+            else -> secondaryBg
+        },
+        tween(120),
+        label = "SecondaryButtonBg"
+    )
+    val labelColor = if (enabled) secondaryText else if (isDark) Slate500 else Slate600
 
     Surface(
+        onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = secondaryBg,
-        border = androidx.compose.foundation.BorderStroke(0.75.dp, borderColor)
+            .heightIn(min = ZeroTaxDimens.OutlinedButtonHeight),
+        shape = ZeroTaxButtonShape,
+        color = bg,
+        contentColor = labelColor,
+        interactionSource = interactionSource
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1400,10 +1413,10 @@ fun ZeroTaxSecondaryButton(
                 }
                 Text(
                     text = text,
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        color = secondaryText,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.2.sp
+                        fontWeight = FontWeight.SemiBold,
+                        color = labelColor
                     )
                 )
             }
@@ -1412,8 +1425,8 @@ fun ZeroTaxSecondaryButton(
 }
 
 /**
- * Standardized Sovereign Slate Card with unified radius and elevated borders.
- * Responsive by default with adaptive padding, 16.dp radius, and modern fintech elevation.
+ * Card with an icon tile, title and optional pill, following the kit's
+ * card header pattern.
  */
 @Composable
 fun ZeroTaxEntityCard(
@@ -1426,118 +1439,83 @@ fun ZeroTaxEntityCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
-    val cardBaseModifier = modifier.fillMaxWidth()
-    val finalModifier = if (onClick != null) cardBaseModifier.clickable(onClick = onClick) else cardBaseModifier
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = CardDefaults.outlinedCardBorder().copy(
-            width = 0.5.dp,
-            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
-        ),
-        modifier = finalModifier
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    ZeroTaxCard(modifier = modifier, onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+            ZeroTaxIconTile(icon = icon)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle != null) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (badgeText != null) {
-                    Spacer(Modifier.width(6.dp))
-                    StatutoryBadge(text = badgeText, tone = badgeTone)
-                }
             }
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
+            if (badgeText != null) {
+                Spacer(Modifier.width(8.dp))
+                StatutoryBadge(text = badgeText, tone = badgeTone)
             }
-            content()
         }
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
+/**
+ * The kit's card: white, 20dp corners, 1dp hairline border, no shadow,
+ * 16dp padding.
+ */
 @Composable
 fun ZeroTaxCard(
     modifier: Modifier = Modifier,
     accentBorderColor: Color? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    shape: RoundedCornerShape = ZeroTaxCardShape,
+    contentPadding: PaddingValues = PaddingValues(ZeroTaxDimens.CardPadding),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
-    val defaultBorderColor = if (isDark) Slate700.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val effectiveBorderColor = accentBorderColor ?: defaultBorderColor
+    val effectiveBorderColor = accentBorderColor ?: zeroTaxCardBorderColor()
+    val border = if (effectiveBorderColor != Color.Transparent) {
+        BorderStroke(ZeroTaxDimens.CardBorder, effectiveBorderColor)
+    } else null
 
-    val baseModifier = modifier
-        .fillMaxWidth()
-        .clip(shape)
-        .then(
-            if (effectiveBorderColor != Color.Transparent) {
-                Modifier.border(width = 0.5.dp, color = effectiveBorderColor, shape = shape)
-            } else Modifier
-        )
-    val cardModifier = if (onClick != null) {
-        baseModifier.clickable(onClick = onClick)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            shape = shape,
+            color = containerColor,
+            border = border
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
     } else {
-        baseModifier
-    }
-
-    Surface(
-        modifier = cardModifier,
-        shape = shape,
-        color = containerColor,
-        shadowElevation = if (isDark) 0.dp else 1.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(contentPadding),
-            content = content
-        )
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = shape,
+            color = containerColor,
+            border = border
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
     }
 }
 
 /**
- * Standardized High-Conversion Action / Nudge Card.
- * Ideal for 1-Tap actions: Form 16 upload, Portal Live Sync, Account Aggregator, etc.
- * Inherently responsive with flexible icon, text wrapping, and optional badge.
+ * Action card for one-tap steps (Form 16 upload, portal sync, Account
+ * Aggregator). Kit style: icon tile, 15sp title, 12sp description, chevron.
  */
 @Composable
 fun ZeroTaxActionCard(
@@ -1554,104 +1532,54 @@ fun ZeroTaxActionCard(
     containerColor: Color? = null
 ) {
     val isDark = isSystemInDarkTheme()
-    val defaultBg = containerColor ?: if (isDark) Slate850 else PureWhite
-    val defaultBorder = accentBorderColor ?: if (isDark) Slate700.copy(alpha = 0.35f) else Slate200.copy(alpha = 0.5f)
-    val effectiveIconTint = iconTint ?: if (isDark) EnterpriseTeal300 else ForestGreenPrimary
-    val effectiveIconBgColor = iconBgColor ?: if (isDark) Slate800 else SageMintPill
-
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = defaultBg,
-        shadowElevation = if (isDark) 0.dp else 2.dp,
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, defaultBorder),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+    ZeroTaxCard(
+        modifier = modifier,
+        accentBorderColor = accentBorderColor,
+        containerColor = containerColor ?: MaterialTheme.colorScheme.surface,
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(effectiveIconBgColor, effectiveIconBgColor.copy(alpha = 0.65f))
-                            )
-                        )
-                        .border(
-                            0.75.dp,
-                            effectiveIconTint.copy(alpha = 0.25f),
-                            RoundedCornerShape(14.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+            ZeroTaxIconTile(icon = icon, tint = iconTint, background = iconBgColor)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = effectiveIconTint,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                        if (badgeText != null) {
-                            StatutoryBadge(text = badgeText, tone = badgeTone)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
-                        )
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (badgeText != null) {
+                        StatutoryBadge(text = badgeText, tone = badgeTone)
+                    }
                 }
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(if (isDark) Slate800 else Slate100),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = effectiveIconTint,
-                    modifier = Modifier.size(16.dp)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (isDark) Slate400 else Slate600,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
 
 /**
- * Standardized Financial Stat Card for displaying tax figures, refunds, or deductions.
+ * Stat card from the kit ("Net tax payable"): caption, large tabular rupee
+ * figure, optional pill (for example a due date) and a supporting line.
  */
 @Composable
 fun ZeroTaxStatCard(
@@ -1662,16 +1590,8 @@ fun ZeroTaxStatCard(
     badgeText: String? = null,
     modifier: Modifier = Modifier
 ) {
-    ZeroTaxCard(
-        modifier = modifier,
-        accentBorderColor = when (tone) {
-            BadgeTone.SUCCESS -> EmeraldSuccess.copy(alpha = 0.35f)
-            BadgeTone.WARNING -> AmberWarning.copy(alpha = 0.35f)
-            BadgeTone.DANGER -> CrimsonDanger.copy(alpha = 0.35f)
-            BadgeTone.STATUTORY -> IndigoStatutory.copy(alpha = 0.35f)
-            BadgeTone.NEUTRAL -> null
-        }
-    ) {
+    val isDark = isSystemInDarkTheme()
+    ZeroTaxCard(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1679,38 +1599,38 @@ fun ZeroTaxStatCard(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(color = Slate600, fontWeight = FontWeight.Medium)
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false)
             )
             if (badgeText != null) {
+                Spacer(Modifier.width(8.dp))
                 StatutoryBadge(text = badgeText, tone = tone)
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
             text = "₹" + Rupee.formatInr(amountRupees),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontWeight = FontWeight.Bold,
-                color = when (tone) {
-                    BadgeTone.SUCCESS -> EmeraldSuccess
-                    BadgeTone.DANGER -> CrimsonDanger
-                    BadgeTone.WARNING -> AmberWarning
-                    BadgeTone.STATUTORY -> EnterpriseTeal700
-                    BadgeTone.NEUTRAL -> MaterialTheme.colorScheme.onSurface
-                }
-            )
+            style = TabularCurrencyLargeStyle.copy(fontSize = 26.sp),
+            color = when (tone) {
+                BadgeTone.SUCCESS -> if (isDark) SageMintLight else ForestGreenPrimary
+                BadgeTone.DANGER -> if (isDark) CrimsonDangerDark else RosePillText
+                BadgeTone.WARNING, BadgeTone.STATUTORY, BadgeTone.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+            }
         )
         if (subtitle != null) {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(color = Slate500, fontSize = 11.sp)
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
 /**
- * Standardized Section Header matching the clean ITR-5 Entity card style.
+ * Section header: icon tile, 15sp title, optional pill and supporting line.
  */
 @Composable
 fun ZeroTaxSectionHeader(
@@ -1721,54 +1641,39 @@ fun ZeroTaxSectionHeader(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f, fill = false)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon ?: Icons.Default.CorporateFare,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ZeroTaxIconTile(icon = icon ?: Icons.Default.CorporateFare)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle != null) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (badgeText != null) {
-                Spacer(Modifier.width(6.dp))
-                StatutoryBadge(text = badgeText, tone = badgeTone)
-            }
         }
-        if (subtitle != null) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-            )
+        if (badgeText != null) {
+            Spacer(Modifier.width(8.dp))
+            StatutoryBadge(text = badgeText, tone = badgeTone)
         }
     }
 }
 
 /**
- * Standardized Responsive Text Field adhering to the ZeroTax Design System.
+ * Text field in the kit style: white, 12dp corners, hairline border,
+ * brand border when focused, rose border and message on error, canvas fill
+ * when read-only or disabled.
  */
 @Composable
 fun ZeroTaxTextField(
@@ -1788,10 +1693,14 @@ fun ZeroTaxTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     enabled: Boolean = true,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    textStyle: TextStyle? = null
 ) {
     val isDark = isSystemInDarkTheme()
     val containerBg = if (isDark) Slate850 else PureWhite
+    val mutedBg = if (isDark) Slate800 else CanvasWarm
+    val brand = if (isDark) SageMintLight else ForestGreenPrimary
+    val danger = if (isDark) CrimsonDangerDark else RosePillText
 
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -1800,7 +1709,7 @@ fun ZeroTaxTextField(
             label = { Text(label) },
             placeholder = placeholder?.let { { Text(it, color = Slate400) } },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ZeroTaxInnerShape,
             isError = isError,
             enabled = enabled,
             readOnly = readOnly,
@@ -1812,27 +1721,36 @@ fun ZeroTaxTextField(
             prefix = prefix,
             suffix = suffix,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = containerBg,
-                unfocusedContainerColor = containerBg,
-                focusedBorderColor = EnterpriseTeal500,
-                unfocusedBorderColor = if (isDark) Slate700 else Slate300,
-                focusedLabelColor = EnterpriseTeal600,
-                cursorColor = EnterpriseTeal600
+                focusedContainerColor = if (readOnly) mutedBg else containerBg,
+                unfocusedContainerColor = if (readOnly) mutedBg else containerBg,
+                disabledContainerColor = mutedBg,
+                errorContainerColor = containerBg,
+                focusedBorderColor = if (readOnly) zeroTaxCardBorderColor() else brand,
+                unfocusedBorderColor = zeroTaxCardBorderColor(),
+                disabledBorderColor = zeroTaxDividerColor(),
+                errorBorderColor = danger,
+                focusedLabelColor = brand,
+                unfocusedLabelColor = Slate600,
+                errorLabelColor = danger,
+                cursorColor = brand,
+                errorCursorColor = danger
             ),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+            textStyle = textStyle ?: MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
         )
         if (isError && errorMessage != null) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = errorMessage,
-                style = MaterialTheme.typography.labelSmall.copy(color = CrimsonDanger),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = danger,
                 modifier = Modifier.padding(start = 4.dp)
             )
         } else if (helperText != null) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = helperText,
-                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
@@ -1840,7 +1758,9 @@ fun ZeroTaxTextField(
 }
 
 /**
- * Standardized Responsive Currency / Rupee Amount Input Field.
+ * Rupee amount field with the kit's states: empty, focused, filled,
+ * out of range (pass maxAmount, or isOutOfRange with a message) and
+ * read-only.
  */
 @Composable
 fun ZeroTaxAmountField(
@@ -1849,8 +1769,18 @@ fun ZeroTaxAmountField(
     label: String,
     modifier: Modifier = Modifier,
     helperText: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    maxAmount: Long? = null,
+    isOutOfRange: Boolean = false,
+    outOfRangeMessage: String? = null
 ) {
+    val isDark = isSystemInDarkTheme()
+    val enteredAmount = value.toLongOrNull()
+    val exceedsMax = maxAmount != null && enteredAmount != null && enteredAmount > maxAmount
+    val showError = isOutOfRange || exceedsMax
+    val message = outOfRangeMessage ?: maxAmount?.let { "Up to ₹${Rupee.formatInr(it)} is allowed here" }
+
     ZeroTaxTextField(
         value = value,
         onValueChange = { input ->
@@ -1859,14 +1789,34 @@ fun ZeroTaxAmountField(
         label = label,
         modifier = modifier,
         helperText = helperText,
+        isError = showError,
+        errorMessage = if (showError) message else null,
         enabled = enabled,
-        prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = EnterpriseTeal700) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        readOnly = readOnly,
+        prefix = {
+            Text(
+                "₹ ",
+                fontWeight = FontWeight.SemiBold,
+                color = if (isDark) SageMintLight else ForestGreenPrimary
+            )
+        },
+        trailingIcon = if (readOnly) {
+            {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Read only",
+                    tint = Slate600,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        } else null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        textStyle = MonospaceFigureStyle.copy(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
     )
 }
 
 /**
- * Standardized Responsive Key-Value Metric Row.
+ * Key and value row in the kit's ledger style.
  */
 @Composable
 fun ZeroTaxKeyValueRow(
@@ -1879,10 +1829,11 @@ fun ZeroTaxKeyValueRow(
     badgeText: String? = null,
     badgeTone: BadgeTone = BadgeTone.NEUTRAL
 ) {
+    val isDark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1890,9 +1841,9 @@ fun ZeroTaxKeyValueRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = label,
-                    style = if (isHighlighted) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                    style = if (isHighlighted) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                     else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (isHighlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (badgeText != null) {
                     StatutoryBadge(text = badgeText, tone = badgeTone)
@@ -1901,16 +1852,17 @@ fun ZeroTaxKeyValueRow(
             if (sublabel != null) {
                 Text(
                     text = sublabel,
-                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Spacer(Modifier.width(12.dp))
         Text(
             text = value,
-            style = if (isHighlighted) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            else MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = valueColor ?: if (isHighlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            style = if (isHighlighted) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+            else MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            color = valueColor ?: if (isHighlighted) (if (isDark) SageMintLight else ForestGreenPrimary) else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End
         )
     }
@@ -1953,7 +1905,7 @@ fun ZeroTaxBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = {
             BottomSheetDefaults.DragHandle(
@@ -1984,5 +1936,123 @@ fun ZeroTaxBottomSheet(
                 content = content
             )
         }
+    }
+}
+
+/**
+ * The kit's icon tile: 40dp mint square with 12dp corners and a 20dp icon.
+ */
+@Composable
+fun ZeroTaxIconTile(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+    background: Color? = null,
+    size: Dp = ZeroTaxDimens.IconTile,
+    iconSize: Dp = ZeroTaxDimens.IconSize
+) {
+    val isDark = isSystemInDarkTheme()
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(ZeroTaxInnerShape)
+            .background(background ?: if (isDark) EmeraldSuccessBgDark else SageMintPill),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint ?: if (isDark) SageMintLight else ForestGreenPrimary,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+/**
+ * Screen intro from the kit: 22sp semibold title with a 13sp supporting line.
+ */
+@Composable
+fun ZeroTaxScreenIntro(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** States of a document in the vault (kit: VaultCard). */
+enum class DocumentStatus(val label: String, val tone: BadgeTone) {
+    PROCESSING("Processing", BadgeTone.NEUTRAL),
+    VERIFIED("✓ Parsed", BadgeTone.SUCCESS),
+    NEEDS_REVIEW("Needs review", BadgeTone.WARNING),
+    REJECTED("Rejected", BadgeTone.DANGER)
+}
+
+/**
+ * Document card from the kit's VaultCard: icon tile, document name, a short
+ * detail line and a status pill. Processing shows a thin progress bar.
+ */
+@Composable
+fun ZeroTaxDocumentStatusCard(
+    title: String,
+    status: DocumentStatus,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    icon: ImageVector = Icons.Default.Description,
+    onClick: (() -> Unit)? = null
+) {
+    val isDark = isSystemInDarkTheme()
+    val (tileBg, tileTint) = when (status) {
+        DocumentStatus.PROCESSING -> (if (isDark) Slate800 else CanvasWarm) to Slate600
+        DocumentStatus.VERIFIED -> (if (isDark) EmeraldSuccessBgDark else SageMintPill) to (if (isDark) SageMintLight else ForestGreenPrimary)
+        DocumentStatus.NEEDS_REVIEW -> (if (isDark) AmberWarningBgDark else AmberPillBg) to (if (isDark) AmberWarningDark else AmberPillText)
+        DocumentStatus.REJECTED -> (if (isDark) CrimsonDangerBgDark else RosePillBg) to (if (isDark) CrimsonDangerDark else RosePillText)
+    }
+    ZeroTaxCard(modifier = modifier, onClick = onClick) {
+        ZeroTaxIconTile(icon = icon, tint = tileTint, background = tileBg)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (detail != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        if (status == DocumentStatus.PROCESSING) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = if (isDark) SageMintLight else ForestGreenPrimary,
+                trackColor = if (isDark) Slate800 else Slate200
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        StatutoryBadge(text = status.label, tone = status.tone)
     }
 }

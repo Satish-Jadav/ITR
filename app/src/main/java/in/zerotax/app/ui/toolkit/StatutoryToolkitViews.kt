@@ -118,7 +118,7 @@ fun WhatIfScenarioSimulatorView(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -140,7 +140,7 @@ fun WhatIfScenarioSimulatorView(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Quick scenarios:", style = TextStyle(fontSize = 11.sp, color = Slate500))
+                        Text("Quick scenarios:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate500))
                         Button(
                             onClick = {
                                 simulationResult = OfflineWhatIfTaxSimulator.simulateWhatIfScenario(
@@ -233,21 +233,21 @@ fun WhatIfScenarioSimulatorView(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Current Tax Liability:", style = MaterialTheme.typography.bodySmall)
-                            Text("₹${"%,d".format(result.originalTotalTaxRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace))
+                            Text("₹${"%,d".format(result.originalTotalTaxRupees)}", style = TextStyle(fontFamily = FigureFontFamily))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Simulated Tax Liability:", style = MaterialTheme.typography.bodySmall)
-                            Text("₹${"%,d".format(result.simulatedTotalTaxRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                            Text("₹${"%,d".format(result.simulatedTotalTaxRupees)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                         }
 
                         if (result.actionableGuidance.isNotEmpty()) {
                             Spacer(Modifier.height(10.dp))
                             Text("Actionable Guidance:", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                             result.actionableGuidance.forEach { tip ->
-                                Text("• $tip", style = TextStyle(fontSize = 11.sp, color = Slate700))
+                                Text("• $tip", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate700))
                             }
                         }
 
@@ -259,7 +259,7 @@ fun WhatIfScenarioSimulatorView(
                                     onApplyScenario(result)
                                     appliedScenario = true
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = ZeroTaxButtonShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = EnterpriseTeal600),
                                 modifier = Modifier.fillMaxWidth().height(42.dp)
                             ) {
@@ -356,7 +356,7 @@ fun Form12BbDeclarationView(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Particulars of Claims & Employer", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -538,7 +538,7 @@ fun Form15GOr15HZeroTdsView(pan: String) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -720,7 +720,7 @@ fun ResidentialStatusAndFamilyArbitrageView() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -777,12 +777,12 @@ fun ResidentialStatusAndFamilyArbitrageView() {
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total Family Tax Saved:", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                        Text("₹${"%,d".format(arbitrageResult.totalFamilyTaxSavedAnnualRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 16.sp))
+                        Text("₹${"%,d".format(arbitrageResult.totalFamilyTaxSavedAnnualRupees)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 16.sp))
                     }
 
                     Spacer(Modifier.height(8.dp))
                     arbitrageResult.opportunities.forEach { opp ->
-                        Text("• ${opp.title}: Saves ₹${"%,d".format(opp.annualTaxSavedRupees)}", style = TextStyle(fontSize = 11.sp, color = Slate700))
+                        Text("• ${opp.title}: Saves ₹${"%,d".format(opp.annualTaxSavedRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate700))
                     }
                 }
             }
@@ -869,16 +869,16 @@ fun RefundAuditAndGstView() {
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Statutory Interest Due (0.5%/mo):", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(auditResult.expectedStatutoryInterestRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                        Text("₹${"%,d".format(auditResult.expectedStatutoryInterestRupees)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Actual Interest Credited by CPC:", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(auditResult.cpcGrantedInterestRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace))
+                        Text("₹${"%,d".format(auditResult.cpcGrantedInterestRupees)}", style = TextStyle(fontFamily = FigureFontFamily))
                     }
                     if (auditResult.isUnderPaid) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Recoverable Deficit u/s 154:", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = CrimsonDanger))
-                            Text("₹${"%,d".format(auditResult.shortPaidInterestRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = CrimsonDanger))
+                            Text("₹${"%,d".format(auditResult.shortPaidInterestRupees)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, color = CrimsonDanger))
                         }
                     }
                 }
@@ -890,7 +890,7 @@ fun RefundAuditAndGstView() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Freelancer GST Threshold Radar", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
@@ -901,7 +901,7 @@ fun RefundAuditAndGstView() {
                     )
                     Spacer(Modifier.height(4.dp))
                     gstRadar.actionableDirectives.forEach { directive ->
-                        Text("• $directive", style = TextStyle(fontSize = 11.sp, color = Slate700))
+                        Text("• $directive", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate700))
                     }
                 }
             }
@@ -993,7 +993,7 @@ fun ScheduleAlAndWealthView() {
                     Spacer(Modifier.height(6.dp))
                     Text(text = safeHarbor.statutoryExplanation, style = MaterialTheme.typography.bodySmall, color = Slate700)
                     Spacer(Modifier.height(6.dp))
-                    Text("Full Value of Consideration for Capital Gains: ₹${"%,d".format(safeHarbor.effectiveFullValueOfConsiderationAdopted)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                    Text("Full Value of Consideration for Capital Gains: ₹${"%,d".format(safeHarbor.effectiveFullValueOfConsiderationAdopted)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                 }
             }
         }
@@ -1003,22 +1003,22 @@ fun ScheduleAlAndWealthView() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = CardDefaults.outlinedCardBorder().copy(width = 0.5.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
+                border = CardDefaults.outlinedCardBorder().copy(width = 1.dp, brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Schedule AL Statutory Balance Sheet", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(4.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total Gross Assets at Cost:", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(scheduleAl.totalAssetsAtCost)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold))
+                        Text("₹${"%,d".format(scheduleAl.totalAssetsAtCost)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total Liabilities / Loans:", style = MaterialTheme.typography.bodySmall)
-                        Text("₹${"%,d".format(scheduleAl.totalLiabilitiesAtCost)}", style = TextStyle(fontFamily = FontFamily.Monospace))
+                        Text("₹${"%,d".format(scheduleAl.totalLiabilitiesAtCost)}", style = TextStyle(fontFamily = FigureFontFamily))
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Net Asset Wealth at Cost:", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
-                        Text("₹${"%,d".format(scheduleAl.netWealthAtCostRupees)}", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
+                        Text("₹${"%,d".format(scheduleAl.netWealthAtCostRupees)}", style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, color = EnterpriseTeal700))
                     }
                 }
             }

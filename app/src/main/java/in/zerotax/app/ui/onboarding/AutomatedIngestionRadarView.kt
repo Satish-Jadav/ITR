@@ -60,7 +60,7 @@ fun AutomatedIngestionRadarView(
         Column {
             Text(
                 text = "Your financial picture, unified.",
-                style = TextStyle(
+                style = TextStyle(fontFamily = InterFontFamily, 
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isDark) PureWhite else Slate900
@@ -69,7 +69,7 @@ fun AutomatedIngestionRadarView(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Live statutory feeds decrypted directly into secure device memory",
-                style = TextStyle(
+                style = TextStyle(fontFamily = InterFontFamily, 
                     fontSize = 13.5.sp,
                     color = if (isDark) Slate400 else Slate600
                 )
@@ -87,7 +87,7 @@ fun AutomatedIngestionRadarView(
         if (streams.isEmpty()) {
             Text(
                 text = if (isIngesting) "Starting your imports..." else "No imports have run yet.",
-                style = TextStyle(fontSize = 13.sp, color = if (isDark) Slate400 else Slate600)
+                style = TextStyle(fontFamily = InterFontFamily, fontSize = 13.sp, color = if (isDark) Slate400 else Slate600)
             )
         }
         streams.forEach { stream ->
@@ -98,7 +98,7 @@ fun AutomatedIngestionRadarView(
         // 5. Reassurance & Primary CTA Button (Figma 4:1022 & 4:1023)
         Text(
             text = "Data stays on-device. Zero credential caching.",
-            style = TextStyle(
+            style = TextStyle(fontFamily = InterFontFamily, 
                 fontSize = 11.5.sp,
                 color = if (isDark) Slate500 else Slate500,
                 fontWeight = FontWeight.Medium
@@ -127,12 +127,12 @@ private fun IngestionStreamCard(stream: IngestionStreamItem, isDark: Boolean) {
         IngestionStreamStatus.IN_PROGRESS -> "Working" to (if (isDark) Slate400 else Slate600)
         IngestionStreamStatus.IDLE -> "Waiting" to (if (isDark) Slate400 else Slate600)
         IngestionStreamStatus.SKIPPED -> "Skipped" to (if (isDark) Slate400 else Slate600)
-        IngestionStreamStatus.FAILED -> "Failed" to Color(0xFFB91C1C)
+        IngestionStreamStatus.FAILED -> "Failed" to (if (isDark) CrimsonDangerDark else RosePillText)
     }
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = if (isDark) Slate850 else PureWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = CardDefaults.outlinedCardBorder().copy(
             width = 1.dp,
             brush = androidx.compose.ui.graphics.SolidColor(if (isDark) Slate700 else Slate300)
@@ -147,23 +147,23 @@ private fun IngestionStreamCard(stream: IngestionStreamItem, isDark: Boolean) {
             ) {
                 Text(
                     text = stream.title,
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900),
+                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isDark) PureWhite else Slate900),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = statusText,
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
+                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
                 )
             }
             Text(
                 text = stream.subtitle,
-                style = TextStyle(fontSize = 11.sp, color = if (isDark) Slate400 else Slate600)
+                style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = if (isDark) Slate400 else Slate600)
             )
             if (stream.details.isNotBlank()) {
                 Text(
                     text = stream.details,
-                    style = TextStyle(fontSize = 12.sp, color = if (isDark) PureWhite else Slate800)
+                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, color = if (isDark) PureWhite else Slate800)
                 )
             }
         }

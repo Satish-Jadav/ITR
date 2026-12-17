@@ -170,10 +170,10 @@ fun Itr5FirmCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -244,10 +244,10 @@ fun Itr5FirmCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -370,8 +370,8 @@ fun Itr5FirmCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
                 border = CardDefaults.outlinedCardBorder().copy(
                     width = 1.dp,
@@ -458,7 +458,7 @@ fun Itr5FirmCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-                shape = RoundedCornerShape(12.dp)
+                shape = ZeroTaxCardShape
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Statutory Compliance Findings", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -519,10 +519,10 @@ fun Itr6CorporateCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -592,10 +592,10 @@ fun Itr6CorporateCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -685,8 +685,8 @@ fun Itr6CorporateCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
                 border = CardDefaults.outlinedCardBorder().copy(
                     width = 1.dp,
@@ -762,7 +762,7 @@ fun Itr6CorporateCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-                shape = RoundedCornerShape(12.dp)
+                shape = ZeroTaxCardShape
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Statutory Compliance Findings", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -828,10 +828,10 @@ fun Itr7TrustCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -887,10 +887,10 @@ fun Itr7TrustCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    width = 0.5.dp,
+                    width = 1.dp,
                     brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                 )
             ) {
@@ -1014,8 +1014,8 @@ fun Itr7TrustCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = ZeroTaxCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth(),
                 border = CardDefaults.outlinedCardBorder().copy(
                     width = 1.dp,
@@ -1095,7 +1095,7 @@ fun Itr7TrustCalculatorView(pan: String) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-                shape = RoundedCornerShape(12.dp)
+                shape = ZeroTaxCardShape
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Statutory Compliance Findings", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)

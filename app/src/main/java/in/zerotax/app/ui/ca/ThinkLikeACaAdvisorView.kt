@@ -127,7 +127,7 @@ fun ThinkLikeACaAdvisorView(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(containerColor = PureWhite),
                     border = CardDefaults.outlinedCardBorder().copy(
                         width = 1.5.dp,
@@ -181,9 +181,9 @@ fun ThinkLikeACaAdvisorView(
                                         .padding(12.dp),
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Current Tax Liability", style = TextStyle(fontSize = 11.sp, color = Slate500))
+                                    Text("Current Tax Liability", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate500))
                                     Spacer(Modifier.height(4.dp))
-                                    Text("₹${"%,d".format(report.baselineTaxLiability)}", style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = CrimsonDanger))
+                                    Text("₹${"%,d".format(report.baselineTaxLiability)}", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = CrimsonDanger))
                                 }
                             }
 
@@ -201,9 +201,9 @@ fun ThinkLikeACaAdvisorView(
                                         .padding(12.dp),
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Optimized Tax Liability", style = TextStyle(fontSize = 11.sp, color = EmeraldSuccess))
+                                    Text("Optimized Tax Liability", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = EmeraldSuccess))
                                     Spacer(Modifier.height(4.dp))
-                                    Text("₹${"%,d".format(report.optimizedTaxLiability)}", style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = EmeraldSuccess))
+                                    Text("₹${"%,d".format(report.optimizedTaxLiability)}", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = EmeraldSuccess))
                                 }
                             }
                         }
@@ -223,14 +223,14 @@ fun ThinkLikeACaAdvisorView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column {
-                                    Text("TDS Prepaid by Employer:", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                                    Text("₹${"%,d".format(report.baselineTdsPrepaid)}", style = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface))
+                                    Text("TDS Prepaid by Employer:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                                    Text("₹${"%,d".format(report.baselineTdsPrepaid)}", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface))
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text(if (report.optimizedRefundDue > 0) "Your Bank Account Refund:" else "Total Tax Saved:", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
+                                    Text(if (report.optimizedRefundDue > 0) "Your Bank Account Refund:" else "Total Tax Saved:", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
                                     Text(
                                         text = if (report.optimizedRefundDue > 0) "₹${"%,d".format(report.optimizedRefundDue)}" else "₹${"%,d".format(report.totalTaxSavedRupees)}",
-                                        style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, color = EmeraldSuccess)
+                                        style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = EmeraldSuccess)
                                     )
                                 }
                             }
@@ -299,7 +299,7 @@ private fun DeductionOpportunityCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        shape = ZeroTaxCardShape,
         colors = CardDefaults.cardColors(containerColor = PureWhite),
         border = CardDefaults.outlinedCardBorder().copy(
             width = if (isClaimed) 1.5.dp else 1.dp,
@@ -316,12 +316,12 @@ private fun DeductionOpportunityCard(
                     Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = EnterpriseTeal50,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, EnterpriseTeal600)
+                        border = androidx.compose.foundation.BorderStroke(1.dp, EnterpriseTeal600)
                     ) {
                         Text(
                             text = opportunity.sectionCode,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = EnterpriseTeal900)
+                            style = TextStyle(fontFamily = FigureFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = EnterpriseTeal900)
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -348,7 +348,7 @@ private fun DeductionOpportunityCard(
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -357,12 +357,12 @@ private fun DeductionOpportunityCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Max Eligible Claim", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        Text("₹${"%,d".format(opportunity.maxEligibleAmount)}", style = TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp))
+                        Text("Max Eligible Claim", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text("₹${"%,d".format(opportunity.maxEligibleAmount)}", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Estimated Tax Saved", style = TextStyle(fontSize = 10.sp, color = EmeraldSuccess, fontWeight = FontWeight.SemiBold))
-                        Text("+ ₹${"%,d".format(opportunity.estimatedTaxSavedRupees)}", style = TextStyle(fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 14.sp))
+                        Text("Estimated Tax Saved", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = EmeraldSuccess, fontWeight = FontWeight.SemiBold))
+                        Text("+ ₹${"%,d".format(opportunity.estimatedTaxSavedRupees)}", style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = EmeraldSuccess, fontSize = 14.sp))
                     }
                 }
             }
@@ -374,7 +374,7 @@ private fun DeductionOpportunityCard(
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = "Proof: ${opportunity.requiredDocumentation}",
-                    style = TextStyle(fontSize = 10.sp, color = Slate500),
+                    style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate500),
                     maxLines = 2
                 )
             }
@@ -385,7 +385,7 @@ private fun DeductionOpportunityCard(
                 onClick = onToggleClaim,
                 colors = ButtonDefaults.buttonColors(containerColor = if (isClaimed) EmeraldSuccess else EnterpriseTeal600),
                 modifier = Modifier.fillMaxWidth().height(38.dp),
-                shape = RoundedCornerShape(6.dp)
+                shape = ZeroTaxButtonShape
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(

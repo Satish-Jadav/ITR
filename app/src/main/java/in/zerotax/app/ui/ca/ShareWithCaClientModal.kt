@@ -70,7 +70,7 @@ fun ShareWithCaClientModal(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text("Share Return with Your CA / Auditor", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                    Text("Secure Single-Use Pairing Code", style = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("Secure Single-Use Pairing Code", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
             IconButton(onClick = onDismiss) {
@@ -106,7 +106,7 @@ fun ShareWithCaClientModal(
                         Text(
                             text = pairingCode,
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FigureFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp,
                                 letterSpacing = 4.sp,
@@ -117,7 +117,7 @@ fun ShareWithCaClientModal(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AccessTime, contentDescription = null, tint = AmberWarning, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Valid for 15 minutes • One-time access", style = TextStyle(fontSize = 11.sp, color = Slate600))
+                            Text("Valid for 15 minutes • One-time access", style = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, color = Slate600))
                         }
                     }
                 }
@@ -158,8 +158,8 @@ fun ShareWithCaClientModal(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Audit Verification Status", style = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
-                            Text(auditStatus.label, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                            Text("Audit Verification Status", style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text(auditStatus.label, style = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                         }
                         val tone = when (auditStatus) {
                             ClientAuditStatus.APPROVED_SIGNED_OFF -> BadgeTone.SUCCESS
@@ -179,7 +179,7 @@ fun ShareWithCaClientModal(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         "End-to-End Encrypted: Your CA only sees return audit data. Zero access to passwords or bank funds.",
-                        style = TextStyle(fontSize = 10.sp, color = Slate600)
+                        style = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = Slate600)
                     )
                 }
             }

@@ -201,7 +201,7 @@ fun PreFilingAuditView(
                         Text(
                             text = "${auditReport.auditScorePercentage}% Notice-Proof",
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FigureFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = EmeraldSuccess
@@ -242,11 +242,11 @@ fun PreFilingAuditView(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     border = CardDefaults.outlinedCardBorder().copy(
                         width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(
@@ -289,7 +289,7 @@ fun PreFilingAuditView(
                                         text = "${auditReport.auditScorePercentage}%",
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FigureFontFamily,
                                             color = if (auditReport.riskLevel == NoticeRiskLevel.LOW_RISK_SAFE) EmeraldSuccess else AmberWarning
                                         )
                                     )
@@ -329,7 +329,7 @@ fun PreFilingAuditView(
                             shape = RoundedCornerShape(10.dp),
                             color = if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else EmeraldSuccess.copy(alpha = 0.08f),
                             border = androidx.compose.foundation.BorderStroke(
-                                0.5.dp,
+                                1.dp,
                                 EmeraldSuccess.copy(alpha = 0.3f)
                             )
                         ) {
@@ -375,13 +375,13 @@ fun PreFilingAuditView(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                     )
                 ) {
@@ -509,7 +509,7 @@ fun PreFilingAuditView(
                                             Text(
                                                 text = gate.statutoryRef,
                                                 style = TextStyle(
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FigureFontFamily,
                                                     fontSize = 10.sp,
                                                     color = IndigoStatutory,
                                                     fontWeight = FontWeight.SemiBold
@@ -520,7 +520,7 @@ fun PreFilingAuditView(
 
                                         Text(
                                             text = gate.recommendation,
-                                            style = TextStyle(
+                                            style = TextStyle(fontFamily = InterFontFamily,
                                                 fontSize = 11.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontWeight = FontWeight.Medium
@@ -572,11 +572,11 @@ fun PreFilingAuditView(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     border = CardDefaults.outlinedCardBorder().copy(
                         width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(
@@ -661,13 +661,13 @@ fun PreFilingAuditView(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outlineVariant)
                     )
                 ) {
@@ -708,7 +708,7 @@ fun PreFilingAuditView(
                                     ) {
                                         Text(
                                             text = num,
-                                            style = TextStyle(
+                                            style = TextStyle(fontFamily = InterFontFamily,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (idx == 3) EmeraldSuccess else MaterialTheme.colorScheme.onPrimaryContainer
@@ -737,7 +737,7 @@ fun PreFilingAuditView(
                                     )
                                     Text(
                                         text = desc,
-                                        style = TextStyle(
+                                        style = TextStyle(fontFamily = InterFontFamily,
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -805,7 +805,7 @@ fun PreFilingAuditView(
                             Text(
                                 text = loc.code.take(2).uppercase(),
                                 style = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FigureFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSel) PureWhite else MaterialTheme.colorScheme.onSurfaceVariant
@@ -835,7 +835,7 @@ fun PreFilingAuditView(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         border = androidx.compose.foundation.BorderStroke(
-                            0.5.dp,
+                            1.dp,
                             MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier.clickable {
@@ -876,12 +876,12 @@ fun PreFilingAuditView(
             } else if (currentExplanation != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ZeroTaxCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                     ),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        width = 0.5.dp,
+                        width = 1.dp,
                         brush = androidx.compose.ui.graphics.SolidColor(EnterpriseTeal600.copy(alpha = 0.4f))
                     )
                 ) {
